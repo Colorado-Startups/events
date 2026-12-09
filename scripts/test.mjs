@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 import { relevanceOf, isRelevant } from "./lib/relevance.mjs";
 import { dedupe, sameEvent, normalizeTitle, cityOf, regionOf } from "./lib/dedup.mjs";
 import { buildIcs, escapeText, foldLine, utcStamp } from "./lib/ics-builder.mjs";
-import { buildRss, escapeXml } from "./lib/rss-builder.mjs";
+import { buildRss, escapeXml, isExpired, endMsOf } from "./lib/rss-builder.mjs";
+import { validUrl } from "./lib/ics-builder.mjs";
+import { handle as mcpHandle, answerTool, negotiateProtocol } from "../mcp/stdio-server.mjs";
 import { parseSourcesYaml } from "./aggregate.mjs";
 import { readFeed, parseCalendar, parseRrule, expandRrule, zonedToUtc } from "./lib/ics-parser.mjs";
 
@@ -119,13 +121,35 @@ test("dedup: merges the same event listed in Meetup and Google Calendar", () => 
     start: "2026-11-03T08:00:00-07:00",
     startUtc: "2026-11-03T15:00:00.000Z",
     location: "Virtual and in person (check registration)",
-    url: "https://www.meetup.com/boulder-open-coffee/",
+    url: "https://www.meetup.com/boulder-open-coffee/events/123/",
     source_name: "Colorado Startups Community Calendar",
   };
   const out = dedupe([meetup, google]);
   assert.equal(out.length, 1, "the two copies must merge into one");
   assert.ok(out[0].merged_sources.includes("Colorado Startups Community Calendar"));
   assert.ok(out[0].merged_sources.includes("Boulder Open Coffee Club"));
+});
+
+test("dedup: two unrelated online events with the same generic title stay separate", () => {
+  const at = (id, url) => ({
+    id,
+    title: "Founder Office Hours",
+    start: "2026-11-10T12:00:00-07:00",
+    startUtc: "2026-11-10T19:00:00.000Z",
+    location: "Online",
+    url,
+    source_name: id,
+  });
+  // Same title, same start time, neither names a city, and the event pages
+  // differ: no positive evidence, no merge.
+  const out = dedupe([at("org-a", "https://lu.ma/office-hours-a"), at("org-b", "https://lu.ma/office-hours-b")]);
+  assert.equal(out.length, 2);
+  // Sharing only a platform host (both on lu.ma) is not evidence either.
+  const hosted = dedupe([at("org-a", "https://meetup.com/alpha/events/1"), at("org-b", "https://meetup.com/beta/events/2")]);
+  assert.equal(hosted.length, 2);
+  // The identical canonical page, trailing slash and casing aside, is proof enough.
+  const same = dedupe([at("org-a", "https://lu.ma/Office-Hours/"), at("org-b", "https://lu.ma/office-hours")]);
+  assert.equal(same.length, 1);
 });
 
 test("dedup: events 20 minutes apart merge; 45 minutes apart do not", () => {
@@ -256,6 +280,33 @@ test("ics: times are UTC stamps with the trailing Z", () => {
   assert.equal(utcStamp("2026-11-03T16:00:00-07:00"), "20261103T230000Z");
 });
 
+test("ics: a timed event with end at or before its start is instantaneous", () => {
+  const flat = { ...SAMPLE[0], start: "2026-11-03T16:00:00-07:00", end: "2026-11-03T16:00:00-07:00" };
+  const backwards = { ...SAMPLE[0], end: "2026-11-03T15:00:00-07:00" };
+  for (const ev of [flat, backwards]) {
+    const ics = buildIcs([ev], { now: new Date("2026-01-01T00:00:00Z") });
+    assert.match(ics, /DTSTART:20261103T230000Z/);
+    assert.ok(!ics.includes("DTEND"), "no DTEND for an instantaneous event");
+  }
+  const normal = buildIcs(SAMPLE, { now: new Date("2026-01-01T00:00:00Z") });
+  assert.match(normal, /DTEND:20261104T010000Z/, "a real end still serializes");
+});
+
+test("ics: URL is a raw URI, never TEXT-escaped, and bad URIs drop out", () => {
+  const withCommas = { ...SAMPLE[0], url: "https://example.com/e?a=1,b=2;x=3" };
+  const ics = buildIcs([withCommas], { now: new Date("2026-01-01T00:00:00Z") });
+  assert.match(ics, /URL:https:\/\/example\.com\/e\?a=1,b=2;x=3\r\n/, "commas and semicolons stay raw");
+  assert.ok(!ics.includes("URL:https://example.com/e?a=1\\,"), "no backslash escaping on a URL");
+  assert.equal(validUrl("https://example.com/x,y;z"), "https://example.com/x,y;z");
+  assert.equal(validUrl("javascript:alert(1)"), "", "non-http(s) schemes are rejected");
+  assert.equal(validUrl("ftp://example.com/x"), "", "ftp is rejected");
+  assert.equal(validUrl("https://example.com/a\nb"), "", "raw LF is rejected");
+  assert.equal(validUrl("https://example.com/a\rb"), "", "raw CR is rejected");
+  assert.equal(validUrl("not a url"), "");
+  const bad = buildIcs([{ ...SAMPLE[0], url: "javascript:alert(1)" }], { now: new Date("2026-01-01T00:00:00Z") });
+  assert.ok(!/^URL:/m.test(bad), "a rejected URL never reaches the calendar");
+});
+
 test("ics: output parses back as a valid calendar with one event", () => {
   const ics = buildIcs(SAMPLE, { now: new Date("2026-01-01T00:00:00Z") });
   const cal = parseCalendar(ics);
@@ -311,11 +362,38 @@ test("parser: expandRrule honors COUNT", () => {
 // RSS builder
 
 test("rss: output is a valid RSS 2.0 shell with items", () => {
-  const xml = buildRss(SAMPLE, { now: new Date("2026-01-01T00:00:00Z") });
+  // The clock sits inside the event, so it is in progress and its start is past.
+  const xml = buildRss(SAMPLE, { now: new Date("2026-11-04T00:00:00Z") });
   assert.match(xml, /<rss version="2\.0">/);
   assert.match(xml, /<title>Colorado Startups Events<\/title>/);
   assert.match(xml, /<item>/);
   assert.match(xml, /<pubDate>Tue, 03 Nov 2026 23:00:00 GMT<\/pubDate>/);
+});
+
+test("rss: expired events drop out, in-progress events survive", () => {
+  const over = { ...SAMPLE[0], id: "over", title: "Long Over", start: "2026-10-01T10:00:00-06:00", end: "2026-10-01T11:00:00-06:00" };
+  const live = { ...SAMPLE[0], id: "live", title: "Happening Now", start: "2026-11-03T20:00:00-07:00", end: "2026-11-04T02:00:00-07:00" };
+  const xml = buildRss([over, live], { now: new Date("2026-11-04T00:00:00Z") });
+  assert.ok(!xml.includes("Long Over"), "the finished event is filtered out");
+  assert.ok(xml.includes("Happening Now"), "the in-progress event stays");
+  assert.equal(isExpired(over, Date.parse("2026-11-04T00:00:00Z")), true);
+  assert.equal(isExpired(live, Date.parse("2026-11-04T00:00:00Z")), false);
+});
+
+test("rss: an all-day event counts as live through its last day in America/Denver", () => {
+  const allDay = { ...SAMPLE[0], id: "allday", title: "All Day Thing", allDay: true, start: "2026-11-03", end: "2026-11-03" };
+  // 11 PM UTC on November 3 is 4 PM in Denver: the day is not over.
+  assert.equal(isExpired(allDay, Date.parse("2026-11-03T23:00:00Z")), false);
+  // 8 AM UTC on November 4 is 1 AM in Denver on November 4: the day is over.
+  assert.equal(isExpired(allDay, Date.parse("2026-11-04T08:00:00Z")), true);
+  assert.equal(endMsOf(allDay), Date.parse("2026-11-04T07:00:00Z"), "midnight after the last day, Denver time");
+});
+
+test("rss: a future-dated event carries no pubDate but keeps its start in the description", () => {
+  const xml = buildRss(SAMPLE, { now: new Date("2026-01-01T00:00:00Z") });
+  assert.ok(xml.includes("<item>"), "the upcoming event still lists");
+  assert.ok(!xml.includes("<pubDate>"), "no pubDate for a future start");
+  assert.ok(xml.includes("When: 2026-11-03T16:00:00-07:00"), "the start sits in the description");
 });
 
 test("rss: XML entities are escaped", () => {
@@ -341,6 +419,93 @@ test("sources: the registry parses and meets its contract", () => {
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
   const ics = sources.find((s) => s.id === "colorado-startups-calendar");
   assert.match(ics.feed_url, /^https:\/\/calendar\.google\.com\//);
+});
+
+// --------------------------------------------------------------------------
+// The local MCP server (mcp/stdio-server.mjs)
+
+test("mcp: initialize negotiates a supported protocol version", () => {
+  const ask = (v) =>
+    JSON.parse(mcpHandle(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: v } })));
+  assert.equal(ask("2025-06-18").result.protocolVersion, "2025-06-18", "a supported version is honored");
+  assert.equal(ask("2024-11-05").result.protocolVersion, "2024-11-05", "the oldest supported version is honored");
+  assert.equal(ask("2099-01-01").result.protocolVersion, "2025-11-25", "an unknown version falls back to the newest supported");
+  assert.equal(ask(undefined).result.protocolVersion, "2025-11-25", "a missing version falls back too");
+  assert.equal(negotiateProtocol("bogus"), "2025-11-25");
+});
+
+test("mcp: initialize discloses Eventus as an AI agent", () => {
+  const res = JSON.parse(mcpHandle(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })));
+  assert.match(res.result.instructions, /AI agent run by Colorado Startups/);
+});
+
+test("mcp: tools/list offers exactly the five documented tools", () => {
+  const res = JSON.parse(mcpHandle(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" })));
+  const names = res.result.tools.map((t) => t.name).sort();
+  assert.deepEqual(names, ["calendar_subscribe_links", "event_details", "events_by_region", "search_events", "this_week"]);
+});
+
+test("mcp: unknown methods answer a JSON-RPC error, notifications stay silent", () => {
+  const err = JSON.parse(mcpHandle(JSON.stringify({ jsonrpc: "2.0", id: 9, method: "resources/list" })));
+  assert.equal(err.error.code, -32601);
+  assert.equal(mcpHandle(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })), null);
+});
+
+test("mcp: this_week keeps in-progress events and drops completed ones, fixed clock", () => {
+  const events = [
+    {
+      id: "done",
+      title: "Finished Meetup",
+      start: "2026-11-03T08:00:00-07:00",
+      end: "2026-11-03T09:00:00-07:00",
+      region: "photon-mountain",
+    },
+    {
+      id: "live",
+      title: "All Day Hackathon",
+      start: "2026-11-03T08:00:00-07:00",
+      end: "2026-11-03T23:00:00-07:00",
+      region: "photon-mountain",
+    },
+    {
+      id: "allday",
+      title: "Demo Day",
+      allDay: true,
+      start: "2026-11-03",
+      end: "2026-11-03",
+      region: "photon-mountain",
+    },
+    {
+      id: "soon",
+      title: "Pitch Night",
+      start: "2026-11-06T17:00:00-07:00",
+      end: "2026-11-06T19:00:00-07:00",
+      region: "fusion-canyon",
+    },
+    {
+      id: "far",
+      title: "Distant Conference",
+      start: "2026-12-15T09:00:00-07:00",
+      end: "2026-12-15T17:00:00-07:00",
+      region: "space-peak",
+    },
+  ];
+  // Noon in Denver on November 3 (19:00 UTC): Finished Meetup ended at 16:00 UTC.
+  const now = () => new Date("2026-11-03T19:00:00Z");
+  const res = answerTool("this_week", {}, events, now);
+  const payload = JSON.parse(res.content[0].text);
+  const ids = payload.events.map((e) => e.id).sort();
+  assert.deepEqual(ids, ["allday", "live", "soon"], "completed and far-future events are out; in-progress, all-day and upcoming are in");
+});
+
+test("mcp: this_week all-day events end at Denver midnight, not UTC midnight", () => {
+  // 2 AM UTC on November 4 is still 7 PM on November 3 in Denver: the all-day
+  // event of November 3 is not over yet.
+  const events = [{ id: "allday", title: "Demo Day", allDay: true, start: "2026-11-03", end: "2026-11-03", region: "photon-mountain" }];
+  const evening = answerTool("this_week", {}, events, () => new Date("2026-11-04T02:00:00Z"));
+  assert.equal(JSON.parse(evening.content[0].text).count, 1, "still live at 7 PM Denver");
+  const morning = answerTool("this_week", {}, events, () => new Date("2026-11-04T08:00:00Z"));
+  assert.equal(JSON.parse(morning.content[0].text).count, 0, "over at 1 AM Denver the next night");
 });
 
 // --------------------------------------------------------------------------

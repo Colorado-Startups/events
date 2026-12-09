@@ -90,10 +90,19 @@ export function regionOf(location) {
   return "";
 }
 
-/** The bare host of a URL, or "" when there is none. */
-function hostOf(url) {
+/**
+ * The canonical form of an event URL for comparison: lowercase host without
+ * "www.", path without trailing slashes, query and fragment dropped. Two
+ * events sharing it are linked to the very same page, which is strong
+ * evidence in a way sharing a platform host (meetup.com alone) never is.
+ */
+export function canonicalUrl(url) {
   try {
-    return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    const u = new URL(String(url ?? ""));
+    if (!/^https?:$/.test(u.protocol)) return "";
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.replace(/\/+$/, "").toLowerCase();
+    return `${host}${path}`;
   } catch {
     return "";
   }
@@ -107,7 +116,10 @@ function startMsOf(event) {
 
 /**
  * True when two events are the same happening: matching normalized titles,
- * starts within 30 minutes, and a shared city or URL host.
+ * starts within 30 minutes, no conflicting cities, and positive evidence:
+ * the same city named in both locations, or the same canonical event URL.
+ * Title and time alone never merge: two unrelated online events can share a
+ * generic title like "Founder Office Hours" by accident.
  */
 export function sameEvent(a, b) {
   const ta = normalizeTitle(a.title);
@@ -120,9 +132,14 @@ export function sameEvent(a, b) {
   const cb = cityOf(b.location);
   // Both cities known and different: two different happenings.
   if (ca && cb && ca !== cb) return false;
-  if (a.url && b.url && (a.url === b.url || (hostOf(a.url) && hostOf(a.url) === hostOf(b.url)))) return true;
-  // Same title and near-identical start with no conflicting geography: the same event.
-  return true;
+  // Positive evidence, geography first.
+  if (ca && cb && ca === cb) return true;
+  // Positive evidence, the identical event page second. A shared platform
+  // host (both urls on meetup.com) is not evidence at all.
+  const ua = canonicalUrl(a.url);
+  const ub = canonicalUrl(b.url);
+  if (ua && ub && ua === ub) return true;
+  return false;
 }
 
 /** Merges duplicate b into keeper a: fills gaps, keeps the richer text, records the extra source. */

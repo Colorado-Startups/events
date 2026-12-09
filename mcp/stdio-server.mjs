@@ -105,12 +105,63 @@ function loadEvents() {
   }
 }
 
+const DAY = 86_400_000;
+const TIME_ZONE = "America/Denver";
+
 const asText = (obj) => ({ content: [{ type: "text", text: typeof obj === "string" ? obj : JSON.stringify(obj, null, 2) }] });
 
-function callTool(name, args = {}) {
+// Denver wall-clock conversion, standard library only: same idea as the
+// pipeline's zonedToUtc, duplicated here so this runner stays self-contained.
+function denverUtc(civilMs) {
+  const parts = {};
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIME_ZONE,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  const at = (ms) => {
+    for (const p of fmt.formatToParts(new Date(ms))) parts[p.type] = p.value;
+    return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  };
+  let utc = civilMs - (at(civilMs) - civilMs);
+  const again = civilMs - (at(utc) - utc);
+  return again !== utc ? again : utc;
+}
+
+/**
+ * The instant the event is over, in ms, or null when nothing parses. An
+ * all-day event ends at midnight after its final day in America/Denver.
+ */
+export function endMsOf(event) {
+  if (event.allDay && /^\d{4}-\d{2}-\d{2}$/.test(event.end ?? "")) {
+    return denverUtc(Date.parse(`${event.end}T00:00:00Z`) + DAY);
+  }
+  const end = Date.parse(event.end ?? "");
+  if (!Number.isNaN(end)) return end;
+  if (event.allDay && /^\d{4}-\d{2}-\d{2}$/.test(event.start ?? "")) {
+    return denverUtc(Date.parse(`${event.start}T00:00:00Z`) + DAY);
+  }
+  const start = Date.parse(event.startUtc ?? event.start ?? "");
+  return Number.isNaN(start) ? null : start;
+}
+
+/** The tool logic, pure for tests: events and the clock come in as arguments. */
+export function answerTool(name, args, events, now, meta = {}) {
+  return toolSwitch(name, args, events, now, meta);
+}
+
+function callTool(name, args = {}, now = () => new Date()) {
   const { events, error, generatedAt } = loadEvents();
   if (error) return asText(error);
-  const meta = { generatedAt, count: undefined };
+  return toolSwitch(name, args, events, now, { generatedAt });
+}
+
+function toolSwitch(name, args, events, now, meta) {
   switch (name) {
     case "search_events": {
       const q = String(args.query ?? "").toLowerCase().trim();
@@ -123,11 +174,16 @@ function callTool(name, args = {}) {
       return asText({ ...meta, count: hits.length, events: hits.map(summaryOf) });
     }
     case "this_week": {
-      const now = Date.now();
-      const week = now + 7 * 86_400_000;
+      const nowMs = now().getTime();
+      const week = nowMs + 7 * 86_400_000;
       const hits = events.filter((e) => {
-        const ms = Date.parse(e.startUtc ?? e.start);
-        return !Number.isNaN(ms) && ms >= now - 86_400_000 && ms <= week;
+        const startMs = Date.parse(e.startUtc ?? e.start ?? "");
+        if (Number.isNaN(startMs) || startMs > week) return false;
+        // Completed events are out; completion is the end time, and an
+        // in-progress or all-day event still counts.
+        const endMs = endMsOf(e);
+        if (endMs !== null && endMs < nowMs) return false;
+        return true;
       });
       return asText({ ...meta, count: hits.length, events: hits.map(summaryOf) });
     }
@@ -171,6 +227,13 @@ function replyError(id, code, message) {
   return JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } });
 }
 
+const SUPPORTED_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+
+/** The protocol version to answer with: the client's when supported, else the newest we speak. */
+export function negotiateProtocol(requested) {
+  return SUPPORTED_PROTOCOLS.includes(requested) ? requested : SUPPORTED_PROTOCOLS[0];
+}
+
 function handle(message) {
   let req;
   try {
@@ -182,7 +245,7 @@ function handle(message) {
   switch (method) {
     case "initialize":
       return reply(id, {
-        protocolVersion: params?.protocolVersion ?? "2025-06-18",
+        protocolVersion: negotiateProtocol(params?.protocolVersion),
         capabilities: { tools: {} },
         serverInfo: SERVER_INFO,
         instructions:
@@ -204,9 +267,13 @@ function handle(message) {
   }
 }
 
-const rl = createInterface({ input: process.stdin, terminal: false });
-rl.on("line", (line) => {
-  if (!line.trim()) return;
-  const out = handle(line);
-  if (out) process.stdout.write(`${out}\n`);
-});
+export { handle };
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const rl = createInterface({ input: process.stdin, terminal: false });
+  rl.on("line", (line) => {
+    if (!line.trim()) return;
+    const out = handle(line);
+    if (out) process.stdout.write(`${out}\n`);
+  });
+}

@@ -77,10 +77,31 @@ jobs:
       - name: Validate server.json
         run: ./mcp-publisher validate
 
+      # The registry listing points at the live endpoint. Publishing while the
+      # endpoint still answers anything but 200 would list a broken server, so
+      # the health check gates the publish: a notice, a green run, no publish.
+      - name: Check the live endpoint
+        id: health
+        env:
+          ENDPOINT: https://coloradostartups.org/mcp/eventus
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/eventus-init.json -w '%{http_code}' -X POST "$ENDPOINT" \
+            -H 'content-type: application/json' \
+            -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"mcp-registry-healthcheck","version":"1.0.0"}}}' || echo 000)
+          if [ "$code" = "200" ]; then
+            echo "the Eventus endpoint answers MCP initialize with HTTP 200"
+            echo "live=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::the Eventus endpoint answered HTTP $code, not 200; skipping publish so the registry never lists a dead endpoint"
+            echo "live=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Log in with GitHub OIDC
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.health.outputs.live == 'true'
         run: ./mcp-publisher login github-oidc
 
       - name: Publish to the MCP Registry
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.health.outputs.live == 'true'
         run: ./mcp-publisher publish

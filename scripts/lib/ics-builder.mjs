@@ -60,6 +60,27 @@ function uidOf(event) {
   return `${safe}@eventus.coloradostartups.org`;
 }
 
+/**
+ * The event URL as a raw URI for the URL property, or "" when it is not a
+ * clean http(s) URI. RFC 5545 section 3.3.13 types URL as a URI value, not
+ * TEXT: commas and semicolons must not be backslash-escaped, and a value
+ * with raw control characters or a non-http(s) scheme is dropped rather
+ * than written.
+ */
+export function validUrl(url) {
+  const text = String(url ?? "").trim();
+  if (!text || text.length > 500) return "";
+  if (/[\u0000-\u0020]/.test(text)) return ""; // control characters and spaces
+  let u;
+  try {
+    u = new URL(text);
+  } catch {
+    return "";
+  }
+  if (!/^https?:$/.test(u.protocol)) return "";
+  return u.toString();
+}
+
 /** One VEVENT for an event, as unfolded content lines. */
 function veventLines(event, now) {
   const lines = ["BEGIN:VEVENT", `UID:${uidOf(event)}`];
@@ -75,12 +96,16 @@ function veventLines(event, now) {
     }
   } else {
     lines.push(`DTSTART:${dtstart}`);
+    // An end at or before the start is no end at all: the event is
+    // instantaneous (RFC 5545 section 3.6.1), so DTEND stays out.
     const dtend = utcStamp(event.end);
-    if (dtend) lines.push(`DTEND:${dtend}`);
+    const endMs = Date.parse(event.end ?? "");
+    if (dtend && !Number.isNaN(endMs) && endMs > Date.parse(event.start)) lines.push(`DTEND:${dtend}`);
   }
   lines.push(`SUMMARY:${escapeText(event.title)}`);
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
-  if (event.url) lines.push(`URL:${escapeText(event.url)}`);
+  const url = validUrl(event.url);
+  if (url) lines.push(`URL:${url}`);
   const description = descriptionOf(event);
   if (description) lines.push(`DESCRIPTION:${escapeText(description)}`);
   if (event.category) lines.push(`CATEGORIES:${escapeText(event.category)}`);

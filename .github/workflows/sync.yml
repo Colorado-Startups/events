@@ -36,8 +36,11 @@ jobs:
           node-version: 22
 
       - name: Verify the gates first
+        # The offline build runs before the tests so a fresh checkout always
+        # has dist/events.json in place.
         run: |
           python3 -I tools/checks.py
+          node scripts/aggregate.mjs --offline
           node --test scripts/test.mjs
 
       - name: Build the live hub
