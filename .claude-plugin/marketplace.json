@@ -1,0 +1,17 @@
+{
+  "name": "colorado-startups",
+  "owner": {
+    "name": "Colorado Startups"
+  },
+  "metadata": {
+    "description": "Colorado startup events for AI desktop apps, powered by Eventus, an AI agent run by Colorado Startups.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "eventus",
+      "source": "./plugins/eventus",
+      "description": "Read-only Colorado startup events: search, this week, by region, calendar subscribe links."
+    }
+  ]
+}

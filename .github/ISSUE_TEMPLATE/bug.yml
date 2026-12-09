@@ -1,0 +1,50 @@
+name: Report a bug
+description: Something wrong in the calendar, the feed or the MCP server.
+title: "[bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Quick triage
+
+        | Symptom | Likely place |
+        | --- | --- |
+        | noise event in the calendar | `scripts/lib/relevance.mjs` |
+        | real event missing | `sources.yaml` or the relevance filter |
+        | same event twice | `scripts/lib/dedup.mjs` |
+        | wrong time | `scripts/lib/ics-parser.mjs` time zone logic |
+        | broken subscribe link | `scripts/lib/ics-builder.mjs` |
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      placeholder: "what you saw, what you expected"
+    validations:
+      required: true
+
+  - type: input
+    id: event
+    attributes:
+      label: Event or source affected, if any
+      placeholder: "title or URL"
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - calendar.ics subscription
+        - RSS feed
+        - Eventus MCP in an AI app
+        - the offline build
+        - somewhere else
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Command output, if you ran the pipeline
+      render: text

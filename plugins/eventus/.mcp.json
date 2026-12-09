@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "eventus": {
+      "type": "http",
+      "url": "https://coloradostartups.org/mcp/eventus"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "eventus",
+  "version": "1.0.0",
+  "description": "Read-only Colorado startup events. Eventus is an AI agent run by Colorado Startups.",
+  "author": {
+    "name": "Colorado Startups"
+  },
+  "homepage": "https://coloradostartups.org/event-calendar/",
+  "repository": "https://github.com/Colorado-Startups/events",
+  "license": "0BSD",
+  "keywords": ["colorado", "startups", "events", "calendar", "founders"]
+}

@@ -1,0 +1,122 @@
+// Builds dist/calendar.ics: one RFC 5545 VCALENDAR of every event in the
+// hub, so anyone can subscribe in Google, Apple or Outlook. Standard library
+// only.
+//
+// The output follows the spec closely:
+//   CRLF line endings, lines folded at 75 octets (RFC 5545 section 3.1)
+//   TEXT escaping for commas, semicolons, backslashes and newlines (3.3.11)
+//   UTC DATE-TIME stamps with the trailing Z
+//   REFRESH-INTERVAL;VALUE=DURATION:PT6H so clients poll every 6 hours,
+//   matching the sync workflow's cron
+
+const PRODID = "-//Colorado Startups//Eventus Calendar//EN";
+const CALNAME = "Colorado Startups Events";
+
+/** Escapes a TEXT value per RFC 5545 section 3.3.11. */
+export function escapeText(text) {
+  return String(text ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r?\n/g, "\\n");
+}
+
+/** Folds one content line to 75-octet lines: the fold is CRLF plus one space. */
+export function foldLine(line) {
+  const utf8 = new TextEncoder();
+  if (utf8.encode(line).length <= 75) return line;
+  const out = [];
+  let current = "";
+  let width = 0;
+  const limit = 75;
+  for (const ch of line) {
+    const len = utf8.encode(ch).length;
+    // The first line may use 75 octets; continuation lines start with a
+    // space, so they may add 74.
+    const cap = out.length === 0 ? limit : limit - 1;
+    if (width + len > cap) {
+      out.push(current);
+      current = "";
+      width = 0;
+    }
+    current += ch;
+    width += len;
+  }
+  out.push(current);
+  return out.join("\r\n ");
+}
+
+/** "2026-11-03T08:00:00-07:00" (or a date) as the UTC stamp "20261103T150000Z"; null when unreadable. */
+export function utcStamp(value) {
+  const ms = Date.parse(value);
+  if (Number.isNaN(ms)) return null;
+  return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+/** A stable UID for an event: its id when safe, else a hash of title and start. */
+function uidOf(event) {
+  const base = String(event.id || `${event.title}#${event.start}`);
+  const safe = base.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 180);
+  return `${safe}@eventus.coloradostartups.org`;
+}
+
+/** One VEVENT for an event, as unfolded content lines. */
+function veventLines(event, now) {
+  const lines = ["BEGIN:VEVENT", `UID:${uidOf(event)}`];
+  const dtstart = utcStamp(event.start);
+  if (!dtstart) return [];
+  lines.push(`DTSTAMP:${now}`);
+  if (event.allDay && /^\d{4}-\d{2}-\d{2}$/.test(event.start)) {
+    lines.push(`DTSTART;VALUE=DATE:${event.start.replace(/-/g, "")}`);
+    if (event.end && /^\d{4}-\d{2}-\d{2}$/.test(event.end)) {
+      // An all-day event's DTEND is exclusive: the day after its last day.
+      const endMs = Date.parse(event.end) + 86_400_000;
+      lines.push(`DTEND;VALUE=DATE:${new Date(endMs).toISOString().slice(0, 10).replace(/-/g, "")}`);
+    }
+  } else {
+    lines.push(`DTSTART:${dtstart}`);
+    const dtend = utcStamp(event.end);
+    if (dtend) lines.push(`DTEND:${dtend}`);
+  }
+  lines.push(`SUMMARY:${escapeText(event.title)}`);
+  if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
+  if (event.url) lines.push(`URL:${escapeText(event.url)}`);
+  const description = descriptionOf(event);
+  if (description) lines.push(`DESCRIPTION:${escapeText(description)}`);
+  if (event.category) lines.push(`CATEGORIES:${escapeText(event.category)}`);
+  lines.push("END:VEVENT");
+  return lines;
+}
+
+/** The description subscribers see: organizer, source and region, then the text. */
+function descriptionOf(event) {
+  const bits = [];
+  if (event.organizer) bits.push(`Organizer: ${event.organizer}`);
+  if (event.source_name) bits.push(`Source: ${event.source_name}`);
+  const body = String(event.description ?? "").trim().slice(0, 1500);
+  if (body) bits.push(body);
+  return bits.join("\n\n");
+}
+
+/**
+ * The calendar text for a list of events.
+ * @param {object[]} events events with title, start, end, location, url
+ * @param {{ now?: Date }} opts a fixed DTSTAMP for deterministic output
+ */
+export function buildIcs(events, { now = new Date() } = {}) {
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const head = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    `PRODID:${PRODID}`,
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escapeText(CALNAME)}`,
+    "X-WR-TIMEZONE:America/Denver",
+    "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+    "X-PUBLISHED-TTL:PT6H",
+  ];
+  const body = events.flatMap((e) => veventLines(e, stamp));
+  const lines = [...head, ...body, "END:VCALENDAR"];
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}
