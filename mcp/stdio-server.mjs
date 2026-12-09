@@ -42,10 +42,13 @@ const SUBSCRIBE_LINKS = {
 };
 
 const REGIONS = {
-  "photon-mountain": "Boulder, Golden, Arvada and Denver",
-  "fusion-canyon": "Fort Collins, Loveland and Windsor",
-  "space-peak": "Colorado Springs and Fountain",
-  statewide: "statewide or online-only events across Colorado",
+  "photon-mountain": "Boulder, Golden, Arvada, Denver",
+  "space-peak": "Colorado Springs, Fountain",
+  "fusion-canyon": "Fort Collins, Loveland, Windsor",
+  "genome-basin": "Aurora (Fitzsimons / CU Anschutz)",
+  "aero-plateau": "Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor",
+  "therma-mesa": "Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado",
+  statewide: "online and statewide events across Colorado",
 };
 
 const TOOLS = [
@@ -68,11 +71,17 @@ const TOOLS = [
   },
   {
     name: "events_by_region",
-    description: "Colorado startup events in one region: photon-mountain, fusion-canyon, space-peak or statewide.",
+    description: "Colorado startup events in one locked region: photon-mountain, space-peak, fusion-canyon, genome-basin, aero-plateau, therma-mesa or statewide.",
     inputSchema: {
       type: "object",
       properties: {
-        region: { type: "string", enum: Object.keys(REGIONS) },
+        region: {
+          type: "string",
+          enum: Object.keys(REGIONS),
+          description: Object.entries(REGIONS)
+            .map(([slug, where]) => `${slug}: ${where}`)
+            .join("; "),
+        },
       },
       required: ["region"],
     },

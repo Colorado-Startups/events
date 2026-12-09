@@ -138,12 +138,15 @@ In `settings.json` under `mcpServers`:
 
 ## Regions
 
-| Region | Where |
-| --- | --- |
-| photon-mountain | Boulder, Golden, Arvada and Denver |
-| fusion-canyon | Fort Collins, Loveland and Windsor |
-| space-peak | Colorado Springs and Fountain |
-| statewide | statewide or online-only events across Colorado |
+| Region | Slug | Domain | Cities / Geography |
+| --- | --- | --- | --- |
+| Photon Mountain | `photon-mountain` | `photonmountain.co` | Boulder, Golden, Arvada, Denver |
+| Space Peak | `space-peak` | `spacepeak.co` | Colorado Springs, Fountain |
+| Fusion Canyon | `fusion-canyon` | `fusioncanyon.co` | Fort Collins, Loveland, Windsor |
+| Genome Basin | `genome-basin` | `genomebasin.co` | Aurora (Fitzsimons / CU Anschutz) |
+| Aero Plateau | `aero-plateau` | `aeroplateau.co` | Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor |
+| Therma Mesa | `therma-mesa` | `thermamesa.co` | Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado |
+| Statewide | `statewide` | [coloradostartups.org](https://coloradostartups.org/) | Online and statewide events across Colorado |
 
 ## Why not a generic city feed
 
