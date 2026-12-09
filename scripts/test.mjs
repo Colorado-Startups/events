@@ -342,6 +342,54 @@ test("parser: expands a weekly recurrence inside the window", () => {
   assert.equal(occurrences[1].start, "2026-11-10T08:00:00-07:00");
 });
 
+test("parser: a single event with DTSTART plus RDATE and no RRULE emits every date", () => {
+  const feed = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "BEGIN:VEVENT",
+    "UID:rdate@test.invalid",
+    "SUMMARY:Two Session Workshop",
+    "DTSTART;TZID=America/Denver:20261103T170000",
+    "DTEND;TZID=America/Denver:20261103T190000",
+    "RDATE;TZID=America/Denver:20261110T170000",
+    "RDATE;TZID=America/Denver:20261103T170000",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  const window = {
+    fromMs: Date.parse("2026-11-01T00:00:00Z"),
+    toMs: Date.parse("2026-12-01T00:00:00Z"),
+    timeZone: "America/Denver",
+  };
+  const { occurrences } = readFeed(feed, window);
+  // Two distinct sessions; the RDATE duplicating DTSTART collapses into it.
+  assert.equal(occurrences.length, 2);
+  assert.equal(occurrences[0].start, "2026-11-03T17:00:00-07:00");
+  assert.equal(occurrences[1].start, "2026-11-10T17:00:00-07:00");
+});
+
+test("parser: a single event with a matching EXDATE and no RRULE emits nothing", () => {
+  const feed = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "BEGIN:VEVENT",
+    "UID:exdate@test.invalid",
+    "SUMMARY:Cancelled Coffee",
+    "DTSTART;TZID=America/Denver:20261103T080000",
+    "DTEND;TZID=America/Denver:20261103T090000",
+    "EXDATE;TZID=America/Denver:20261103T080000",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  const window = {
+    fromMs: Date.parse("2026-11-01T00:00:00Z"),
+    toMs: Date.parse("2026-12-01T00:00:00Z"),
+    timeZone: "America/Denver",
+  };
+  const { occurrences } = readFeed(feed, window);
+  assert.equal(occurrences.length, 0, "the EXDATE removes the only instance");
+});
+
 test("parser: RRULE parts it cannot expand are reported, not guessed", () => {
   const rule = parseRrule("FREQ=WEEKLY;BYSETPOS=1");
   assert.ok(rule.unsupported.length > 0);

@@ -643,11 +643,11 @@ function collectOverrides(ctx, events) {
 }
 
 /**
- * The instances of a recurring series: each date its RRULE gives, minus the
- * EXDATEs and the dates an override in `own` stands in for. Null, with a
- * note, when the rule cannot be expanded.
+ * The raw civil times a series' RRULE expands to, or null (with a note)
+ * when the rule cannot be expanded. EXDATEs and overrides are not applied
+ * here: they apply to the whole recurrence set, RDATEs included.
  */
-function expandSeries(ctx, ev, start, own) {
+function expandSeriesCivils(ctx, ev, start) {
   const uid = uidOf(ev);
   const rule = parseRrule(first(ev, "RRULE").value);
   if (rule.unsupported.length) {
@@ -658,14 +658,12 @@ function expandSeries(ctx, ev, start, own) {
   if (untilUtc === null) return null;
   const tz = start.allDay ? ctx.timeZone : start.tz;
   const toUtc = (civil) => zonedToUtc(civil, tz);
-  let civils;
   try {
-    civils = expandRrule(rule, { startCivil: start.civil, horizonCivil: ctx.horizonCivil, untilUtc, toUtc });
+    return expandRrule(rule, { startCivil: start.civil, horizonCivil: ctx.horizonCivil, untilUtc, toUtc });
   } catch (err) {
     ctx.notes.push({ uid, reason: `recurrence not expanded (${err.message}); series skipped` });
     return null;
   }
-  return keptInstances(civils, { ev, start, own, tz, toUtc });
 }
 
 /** The series' end as an instant: undefined with no UNTIL; null, with a note, when UNTIL is unreadable. */
@@ -680,19 +678,55 @@ function untilUtcOf(ctx, rule, start, uid) {
   return until.allDay ? zonedToUtc(until.civil + DAY - 1, start.tz) : until.utc;
 }
 
-/** The expanded dates less the EXDATEs and the dates an override in `own` stands in for. */
-function keptInstances(civils, { ev, start, own, tz, toUtc }) {
+/** One parsed date value shaped as an instance of the series. */
+function instanceFrom(d, start, tz) {
+  if (start.allDay) return { civil: d.civil, tz, allDay: true, utc: d.civil };
+  return { civil: d.civil, tz: d.tz ?? tz, allDay: false, utc: d.utc };
+}
+
+/** One expanded civil time shaped as an instance of the series. */
+function instanceFromCivil(civil, start, tz, toUtc) {
+  if (start.allDay) return { civil, tz, allDay: true, utc: civil };
+  return { civil, tz, allDay: false, utc: toUtc(civil) };
+}
+
+/**
+ * The recurrence set of an event, RRULE or not (RFC 5545 section 3.8.5.2):
+ * DTSTART always counts, the RRULE expansion and every RDATE (DATE and
+ * DATE-TIME values) add to it, duplicates collapse by start timestamp, and
+ * EXDATEs plus the instances an override in `own` stands in for come out of
+ * the combined set. Null when the series cannot be expanded.
+ */
+function recurrenceSet(ctx, ev, start, own) {
+  const tz = start.allDay ? ctx.timeZone : start.tz;
+  const toUtc = (civil) => zonedToUtc(civil, tz);
+  const candidates = [instanceFrom(start, start, tz)];
+  if (first(ev, "RRULE")) {
+    const civils = expandSeriesCivils(ctx, ev, start);
+    if (civils === null) return null;
+    for (const civil of civils) candidates.push(instanceFromCivil(civil, start, tz, toUtc));
+  }
+  for (const d of parseDateList(ev.RDATE, start.tz)) candidates.push(instanceFrom(d, start, tz));
+  return filterInstances(candidates, { ev, start, own });
+}
+
+/** The candidates less duplicates, EXDATEs and the dates an override in `own` stands in for. */
+function filterInstances(candidates, { ev, start, own }) {
   const exdates = parseDateList(ev.EXDATE, start.tz);
   const exUtc = new Set(exdates.filter((d) => !d.allDay).map((d) => d.utc));
   const exDays = new Set(exdates.filter((d) => d.allDay).map((d) => isoDate(d.civil)));
+  const seen = new Set();
   const instances = [];
-  for (const civil of civils) {
-    const day = isoDate(civil);
-    const utc = start.allDay ? civil : toUtc(civil);
-    if (exUtc.has(utc) || exDays.has(day)) continue;
-    if (own.has(start.allDay ? day : utc)) continue; // the override stands in for it
-    instances.push({ civil, tz, allDay: start.allDay, utc });
+  for (const inst of candidates) {
+    const day = isoDate(inst.civil);
+    const key = start.allDay ? `d:${day}` : `t:${inst.utc}`;
+    if (seen.has(key)) continue; // one instance per start timestamp
+    seen.add(key);
+    if (exUtc.has(inst.utc) || exDays.has(day)) continue;
+    if (own.has(start.allDay ? day : inst.utc)) continue; // the override stands in for it
+    instances.push(inst);
   }
+  instances.sort((a, b) => a.utc - b.utc);
   return instances;
 }
 
@@ -702,7 +736,7 @@ function emitSeries(ctx, ev, own) {
   const start = startOf(ctx, ev, uid);
   if (!start) return;
   const duration = durationOf(ctx, ev, start, uid);
-  const instances = first(ev, "RRULE") ? expandSeries(ctx, ev, start, own) : [start];
+  const instances = recurrenceSet(ctx, ev, start, own);
   if (!instances?.length || isHidden(ev)) return;
   const sourceIndex = addSource(ctx, ev);
   for (const at of instances) emit(ctx, sourceIndex, at, duration);
