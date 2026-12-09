@@ -115,6 +115,25 @@ function startMsOf(event) {
 }
 
 /**
+ * Meetup cross-posts link the group page in one copy and the event page in
+ * the other: "meetup.com/<group>" against "meetup.com/<group>/events/<id>".
+ * The group page is the event page's own prefix, so it counts as positive
+ * evidence; two different groups on Meetup never prefix this way.
+ */
+export function meetupGroupMatch(ua, ub) {
+  for (const [short, long] of [
+    [ua, ub],
+    [ub, ua],
+  ]) {
+    if (!short.startsWith("meetup.com/")) continue;
+    const groupPath = short.slice("meetup.com".length);
+    if (!/^\/[a-z0-9_-]+$/.test(groupPath)) continue; // a bare group root, nothing deeper
+    if (long.startsWith(`${short}/events/`)) return true;
+  }
+  return false;
+}
+
+/**
  * True when two events are the same happening: matching normalized titles,
  * starts within 30 minutes, no conflicting cities, and positive evidence:
  * the same city named in both locations, or the same canonical event URL.
@@ -138,7 +157,7 @@ export function sameEvent(a, b) {
   // host (both urls on meetup.com) is not evidence at all.
   const ua = canonicalUrl(a.url);
   const ub = canonicalUrl(b.url);
-  if (ua && ub && ua === ub) return true;
+  if (ua && ub && (ua === ub || meetupGroupMatch(ua, ub))) return true;
   return false;
 }
 

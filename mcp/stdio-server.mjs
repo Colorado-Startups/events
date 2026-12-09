@@ -12,7 +12,7 @@
 // events, it never registers, emails or writes anything.
 
 import { createInterface } from "node:readline";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -269,7 +269,17 @@ function handle(message) {
 
 export { handle };
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+/** True when this file is the launched entry point, resolved through symlinks on both sides. */
+function isMain() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+  }
+}
+
+if (isMain()) {
   const rl = createInterface({ input: process.stdin, terminal: false });
   rl.on("line", (line) => {
     if (!line.trim()) return;

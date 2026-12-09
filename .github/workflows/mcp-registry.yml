@@ -90,11 +90,41 @@ jobs:
             -H 'content-type: application/json' \
             -H 'accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"mcp-registry-healthcheck","version":"1.0.0"}}}' || echo 000)
-          if [ "$code" = "200" ]; then
-            echo "the Eventus endpoint answers MCP initialize with HTTP 200"
+          # HTTP 200 alone is not enough: a 200 holding an error page or a
+          # wrong-shaped body is still a dead endpoint. The body must be a
+          # JSON-RPC result with serverInfo, either as plain JSON or inside
+          # an SSE data: frame.
+          valid=false
+          if [ "$code" = "200" ] && python3 - /tmp/eventus-init.json <<'PYEOF'
+          import json, sys
+          body = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+
+          def has_server_info(obj):
+              return isinstance(obj, dict) and isinstance(obj.get("result"), dict) and "serverInfo" in obj["result"]
+
+          ok = False
+          try:
+              ok = has_server_info(json.loads(body))
+          except ValueError:
+              for line in body.splitlines():
+                  if not line.startswith("data:"):
+                      continue
+                  try:
+                      if has_server_info(json.loads(line[5:].strip())):
+                          ok = True
+                          break
+                  except ValueError:
+                      pass
+          sys.exit(0 if ok else 1)
+          PYEOF
+          then
+            valid=true
+          fi
+          if [ "$valid" = "true" ]; then
+            echo "the Eventus endpoint answers MCP initialize with a valid result.serverInfo"
             echo "live=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::the Eventus endpoint answered HTTP $code, not 200; skipping publish so the registry never lists a dead endpoint"
+            echo "::notice::the Eventus endpoint answered HTTP $code without a valid initialize result.serverInfo; skipping publish so the registry never lists a dead endpoint"
             echo "live=false" >> "$GITHUB_OUTPUT"
           fi
 

@@ -121,7 +121,7 @@ test("dedup: merges the same event listed in Meetup and Google Calendar", () => 
     start: "2026-11-03T08:00:00-07:00",
     startUtc: "2026-11-03T15:00:00.000Z",
     location: "Virtual and in person (check registration)",
-    url: "https://www.meetup.com/boulder-open-coffee/events/123/",
+    url: "https://www.meetup.com/boulder-open-coffee/",
     source_name: "Colorado Startups Community Calendar",
   };
   const out = dedupe([meetup, google]);
@@ -150,6 +150,35 @@ test("dedup: two unrelated online events with the same generic title stay separa
   // The identical canonical page, trailing slash and casing aside, is proof enough.
   const same = dedupe([at("org-a", "https://lu.ma/Office-Hours/"), at("org-b", "https://lu.ma/office-hours")]);
   assert.equal(same.length, 1);
+});
+
+test("dedup: a Meetup group URL and its occurrence URL are positive evidence", () => {
+  const fromGroupPage = {
+    id: "g1",
+    title: "Boulder Open Coffee Club (BOCC)",
+    start: "2026-11-03T08:00:00-07:00",
+    startUtc: "2026-11-03T15:00:00.000Z",
+    location: "Online",
+    url: "https://www.meetup.com/boulder-open-coffee/",
+    source_name: "calendar",
+  };
+  const fromMeetupFeed = {
+    id: "m1",
+    title: "Boulder Open Coffee Club (BOCC)",
+    start: "2026-11-03T08:00:00-07:00",
+    startUtc: "2026-11-03T15:00:00.000Z",
+    location: "",
+    url: "https://www.meetup.com/boulder-open-coffee/events/317000000/",
+    source_name: "meetup",
+  };
+  // Neither copy names a city; the group-prefix URL match is the evidence.
+  const out = dedupe([fromGroupPage, fromMeetupFeed]);
+  assert.equal(out.length, 1, "the group page and its occurrence page deduplicate");
+  // A different group never prefixes this way.
+  const other = { ...fromMeetupFeed, id: "m2", url: "https://www.meetup.com/denver-tech-coffee/events/317000000/" };
+  assert.equal(dedupe([fromGroupPage, other]).length, 2, "another group's event stays separate");
+  // The match direction does not matter.
+  assert.equal(dedupe([fromMeetupFeed, fromGroupPage]).length, 1);
 });
 
 test("dedup: events 20 minutes apart merge; 45 minutes apart do not", () => {
