@@ -1,0 +1,153 @@
+# sources.yaml: the registry of public Colorado startup event feeds Eventus reads.
+#
+# Regions (Colorado Startups program names):
+#   photon-mountain  Boulder, Golden, Arvada and Denver
+#   fusion-canyon    Fort Collins, Loveland and Windsor
+#   space-peak       Colorado Springs and Fountain
+#   statewide        statewide or online-only events across Colorado
+#
+# kind: how the pipeline reads the source.
+#   ics        a public RFC 5545 feed at feed_url
+#   luma       a Luma calendar page (public ICS at lu.ma when offered; else curated entries)
+#   meetup     a Meetup group page (public ICS when offered; else curated entries)
+#   eventbrite an Eventbrite organizer page
+#   web        a plain web page; entries come from data/community-events.json
+#
+# trusted_startup_org: true means every event in the feed counts as a startup
+# event unless the hard blocklist rejects it. false means each event must pass
+# the relevance scorer in scripts/lib/relevance.mjs on its own.
+#
+# A feed_url is tried fail-open: a fetch or parse problem skips the feed, it
+# never fails the build.
+
+- id: colorado-startups-calendar
+  name: Colorado Startups Community Calendar
+  kind: ics
+  url: https://coloradostartups.org/event-calendar/
+  feed_url: https://calendar.google.com/calendar/ical/c_9ae087f89282cf071479ae85476c1f22a42706b2cb05d9d3eb99204a41a5aaed%40group.calendar.google.com/public/basic.ics
+  region: statewide
+  trusted_startup_org: true
+  default_category: community
+
+- id: colorado-startups-luma
+  name: Colorado Startups on Luma
+  kind: luma
+  url: https://luma.com/coloradostartups
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: community
+
+- id: startup-community-project
+  name: Startup Community Project
+  kind: luma
+  url: https://luma.com/startup-community-project
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: community
+
+- id: 1mc-denver
+  name: 1 Million Cups Denver
+  kind: luma
+  url: https://www.luma.com/1mcden
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: pitch
+
+- id: exponential-impact
+  name: Exponential Impact
+  kind: web
+  url: https://exponentialimpact.org
+  region: space-peak
+  trusted_startup_org: true
+  default_category: accelerator
+
+- id: boulder-open-coffee
+  name: Boulder Open Coffee Club
+  kind: meetup
+  url: https://www.meetup.com/boulder-open-coffee/
+  feed_url: https://www.meetup.com/boulder-open-coffee/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: coffee
+
+- id: boulder-new-tech
+  name: Boulder New Tech
+  kind: meetup
+  url: https://www.meetup.com/bdnewtech/
+  feed_url: https://www.meetup.com/bdnewtech/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: demo
+
+- id: women-in-ai-colorado
+  name: Women in AI Colorado
+  kind: meetup
+  url: https://www.meetup.com/women-in-ai-colorado/
+  feed_url: https://www.meetup.com/women-in-ai-colorado/events/ical/
+  region: statewide
+  trusted_startup_org: true
+  default_category: tech
+
+- id: denver-founders-lets-vibe
+  name: Denver Founders / Let's Vibe
+  kind: web
+  url: https://letsvibe.org
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: community
+
+- id: boulder-startup-week
+  name: Boulder Startup Week
+  kind: web
+  url: https://boulderstartupweek.com
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: festival
+
+- id: colorado-startup-week
+  name: Colorado Startup Week
+  kind: web
+  url: https://www.costartupweek.com
+  region: statewide
+  trusted_startup_org: true
+  default_category: festival
+
+- id: startup-colorado
+  name: Startup Colorado
+  kind: web
+  url: https://startupcolorado.org
+  region: statewide
+  trusted_startup_org: true
+  default_category: community
+
+- id: cu-deming-center
+  name: CU Deming Center for Entrepreneurship
+  kind: web
+  url: https://www.colorado.edu/deming/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: university
+
+- id: mines-beck-venture-center
+  name: Colorado School of Mines Beck Venture Center
+  kind: web
+  url: https://beck.mines.edu/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: university
+
+- id: csu-institute-for-entrepreneurship
+  name: CSU Institute for Entrepreneurship
+  kind: web
+  url: https://biz.colostate.edu/institute-for-entrepreneurship
+  region: fusion-canyon
+  trusted_startup_org: true
+  default_category: university
+
+- id: innosphere-ventures
+  name: Innosphere Ventures
+  kind: web
+  url: https://innosphereventures.org/
+  region: fusion-canyon
+  trusted_startup_org: true
+  default_category: accelerator

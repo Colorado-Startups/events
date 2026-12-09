@@ -1,0 +1,73 @@
+name: Add an event source
+description: A feed or organization whose events should flow into the hub automatically.
+title: "[source]: "
+labels: [new-source]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## What makes a trusted source
+
+        | Yes | No |
+        | --- | --- |
+        | startup orgs, accelerators, university entrepreneurship centers | generic city-wide aggregators |
+        | a public ICS, Luma, Meetup or web page | members-only feeds |
+        | first-party pages run by the organizer | scraped copies |
+
+  - type: input
+    id: name
+    attributes:
+      label: Organization or feed name
+      placeholder: "Innosphere Ventures"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Public page
+      placeholder: "https://example.org/events"
+    validations:
+      required: true
+
+  - type: input
+    id: feed_url
+    attributes:
+      label: ICS or RSS feed URL, if one exists
+      placeholder: "https://www.meetup.com/example/events/ical/"
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Source kind
+      options:
+        - ics
+        - luma
+        - meetup
+        - eventbrite
+        - web
+    validations:
+      required: true
+
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region
+      options:
+        - photon-mountain (Boulder, Golden, Arvada, Denver)
+        - fusion-canyon (Fort Collins, Loveland, Windsor)
+        - space-peak (Colorado Springs, Fountain)
+        - statewide
+    validations:
+      required: true
+
+  - type: dropdown
+    id: trusted
+    attributes:
+      label: Is every event this org posts a startup event?
+      description: "Yes means the hub trusts the whole feed, subject to the noise blocklist."
+      options:
+        - "yes: a startup organization"
+        - "no: mixed programming, score each event"
+    validations:
+      required: true

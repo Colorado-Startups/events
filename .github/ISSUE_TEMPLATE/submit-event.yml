@@ -1,0 +1,69 @@
+name: Submit an event
+description: A startup, founder, tech or venture event in Colorado that the hub should list.
+title: "[event]: "
+labels: [event-submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## What makes the cut
+
+        | In | Out |
+        | --- | --- |
+        | startup, founder, tech, AI, pitch, venture, hackathon | dating, wellness, tuition, museum, support groups |
+        | in Colorado or statewide online | outside Colorado |
+        | a public page anyone can read | members-only or paywalled pages |
+
+  - type: input
+    id: title
+    attributes:
+      label: Event title
+      placeholder: "Denver AI Demo Night"
+    validations:
+      required: true
+
+  - type: input
+    id: when
+    attributes:
+      label: Date and start time
+      placeholder: "2026-03-12 17:30 (Colorado time)"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Public event page
+      placeholder: "https://luma.com/example or the organizer's page"
+    validations:
+      required: true
+
+  - type: input
+    id: where
+    attributes:
+      label: Location
+      placeholder: "ID345, 3960 High St, Denver / or: online"
+
+  - type: input
+    id: organizer
+    attributes:
+      label: Organizer
+      placeholder: "the group that runs it"
+
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region
+      options:
+        - photon-mountain (Boulder, Golden, Arvada, Denver)
+        - fusion-canyon (Fort Collins, Loveland, Windsor)
+        - space-peak (Colorado Springs, Fountain)
+        - statewide
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      placeholder: "recurring? free? first-time friendly?"

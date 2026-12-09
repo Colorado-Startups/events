@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Event calendar on the web
+    url: https://coloradostartups.org/event-calendar/
+    about: The live calendar this repository builds.
+  - name: Colorado Startups
+    url: https://coloradostartups.org/
+    about: Programs, credits and community for Colorado founders.
+  - name: Project board
+    url: https://github.com/orgs/Colorado-Startups/projects/20
+    about: The roadmap for the events hub and Eventus.
