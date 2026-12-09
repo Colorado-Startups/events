@@ -1,10 +1,13 @@
 # sources.yaml: the registry of public Colorado startup event feeds Eventus reads.
 #
-# Regions (Colorado Startups program names):
-#   photon-mountain  Boulder, Golden, Arvada and Denver
-#   fusion-canyon    Fort Collins, Loveland and Windsor
-#   space-peak       Colorado Springs and Fountain
-#   statewide        statewide or online-only events across Colorado
+# Regions (locked Colorado Startups program names and domains):
+#   photon-mountain  photonmountain.co  Boulder, Golden, Arvada, Denver
+#   space-peak       spacepeak.co       Colorado Springs, Fountain
+#   fusion-canyon    fusioncanyon.co    Fort Collins, Loveland, Windsor
+#   genome-basin     genomebasin.co     Aurora (Fitzsimons / CU Anschutz)
+#   aero-plateau     aeroplateau.co     Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor
+#   therma-mesa      thermamesa.co      Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado
+#   statewide        online and statewide events across Colorado
 #
 # kind: how the pipeline reads the source.
 #   ics        a public RFC 5545 feed at feed_url

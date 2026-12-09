@@ -55,8 +55,11 @@ body:
       label: Region
       options:
         - photon-mountain (Boulder, Golden, Arvada, Denver)
-        - fusion-canyon (Fort Collins, Loveland, Windsor)
         - space-peak (Colorado Springs, Fountain)
+        - fusion-canyon (Fort Collins, Loveland, Windsor)
+        - "genome-basin (Aurora: Fitzsimons / CU Anschutz)"
+        - aero-plateau (Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor)
+        - therma-mesa (Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado)
         - statewide
     validations:
       required: true

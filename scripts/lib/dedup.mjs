@@ -70,22 +70,38 @@ export function cityOf(location) {
   return "";
 }
 
-// The Colorado Startups region definitions: which cities belong to which
-// region. A location naming one of these cities fixes the event's region;
-// anything else falls back to the source's region.
+// The locked Colorado Startups region definitions: which cities and places
+// belong to which region. A location naming one of them fixes the event's
+// region; anything else falls back to the source's region.
 const REGION_CITIES = {
-  "photon-mountain": ["denver", "boulder", "golden", "arvada", "lakewood", "westminster", "broomfield", "englewood", "littleton"],
-  "fusion-canyon": ["fort collins", "loveland", "windsor"],
+  "photon-mountain": ["boulder", "golden", "arvada", "denver"],
   "space-peak": ["colorado springs", "fountain"],
+  "fusion-canyon": ["fort collins", "loveland", "windsor"],
+  "genome-basin": ["aurora"],
+  "aero-plateau": ["centennial", "englewood", "lone tree"],
+  "therma-mesa": ["durango", "cortez", "pagosa springs", "telluride"],
 };
 
-/** The region a location string belongs to, or "" when no mapped city is named. */
+// Specific campuses, airports and regional phrases win before city names:
+// DIA is in Denver, and the Fitzsimons and CU Anschutz campuses are in Aurora.
+const REGION_PLACES = [
+  ["genome-basin", ["fitzsimons", "anschutz"]],
+  ["aero-plateau", ["aurora airport", "denver international airport", "dia"]],
+  ["therma-mesa", ["southwest colorado"]],
+];
+
+function mentionsPlace(text, place) {
+  return new RegExp(`\\b${place.replace(/ /g, "\\s")}\\b`).test(text);
+}
+
+/** The region a location string belongs to, or "" when no mapped place is named. */
 export function regionOf(location) {
   const text = String(location ?? "").toLowerCase();
+  for (const [region, places] of REGION_PLACES) {
+    if (places.some((place) => mentionsPlace(text, place))) return region;
+  }
   for (const [region, cities] of Object.entries(REGION_CITIES)) {
-    for (const city of cities) {
-      if (new RegExp(`\\b${city.replace(/ /g, "\\s")}\\b`).test(text)) return region;
-    }
+    if (cities.some((city) => mentionsPlace(text, city))) return region;
   }
   return "";
 }

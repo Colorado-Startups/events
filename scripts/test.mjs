@@ -220,20 +220,26 @@ test("dedup: cityOf finds Colorado cities", () => {
   assert.equal(cityOf(""), "");
 });
 
-test("regions: the Colorado Startups definitions map cities to regions", () => {
-  // photon-mountain: Boulder, Golden, Arvada and Denver metro cities
-  for (const city of ["Denver", "Boulder", "Golden", "Arvada", "Lakewood", "Westminster", "Broomfield", "Englewood", "Littleton"]) {
+test("regions: the locked Colorado Startups definitions map places to regions", () => {
+  for (const city of ["Boulder", "Golden", "Arvada", "Denver"]) {
     assert.equal(regionOf(`${city}, CO`), "photon-mountain", `${city} is photon-mountain`);
   }
-  // fusion-canyon: Northern Colorado
-  for (const city of ["Fort Collins", "Loveland", "Windsor"]) {
-    assert.equal(regionOf(`${city}, CO`), "fusion-canyon", `${city} is fusion-canyon`);
-  }
-  // space-peak: the Pikes Peak area
   for (const city of ["Colorado Springs", "Fountain"]) {
     assert.equal(regionOf(`${city}, CO`), "space-peak", `${city} is space-peak`);
   }
-  assert.equal(regionOf("online"), "", "no city means no inference");
+  for (const city of ["Fort Collins", "Loveland", "Windsor"]) {
+    assert.equal(regionOf(`${city}, CO`), "fusion-canyon", `${city} is fusion-canyon`);
+  }
+  for (const place of ["Fitzsimons Innovation Community, CO", "CU Anschutz Medical Campus, CO", "Anschutz Medical Campus, Aurora, CO"]) {
+    assert.equal(regionOf(place), "genome-basin", `${place} is genome-basin`);
+  }
+  for (const place of ["Centennial, CO", "Englewood, CO", "Lone Tree, CO", "Aurora Airport corridor, CO", "DIA, Denver, CO", "Denver International Airport, CO"]) {
+    assert.equal(regionOf(place), "aero-plateau", `${place} is aero-plateau`);
+  }
+  for (const place of ["Durango, CO", "Cortez, CO", "Pagosa Springs, CO", "Telluride, CO", "Southwest Colorado"]) {
+    assert.equal(regionOf(place), "therma-mesa", `${place} is therma-mesa`);
+  }
+  assert.equal(regionOf("online"), "", "no mapped place means no inference");
 });
 
 test("regions: offline build labels Denver and Golden events photon-mountain", () => {
@@ -488,7 +494,7 @@ test("sources: the registry parses and meets its contract", () => {
     assert.ok(s.name, `${s.id} has a name`);
     assert.ok(["ics", "luma", "meetup", "eventbrite", "web"].includes(s.kind), `${s.id} kind is valid`);
     assert.match(s.url, /^https:\/\//, `${s.id} url is https`);
-    assert.ok(["photon-mountain", "space-peak", "fusion-canyon", "statewide"].includes(s.region), `${s.id} region is valid`);
+    assert.ok(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa", "statewide"].includes(s.region), `${s.id} region is valid`);
     assert.equal(typeof s.trusted_startup_org, "boolean", `${s.id} trusted_startup_org is boolean`);
     assert.ok(s.default_category, `${s.id} has a default_category`);
   }
@@ -516,10 +522,22 @@ test("mcp: initialize discloses Eventus as an AI agent", () => {
   assert.match(res.result.instructions, /AI agent run by Colorado Startups/);
 });
 
-test("mcp: tools/list offers exactly the five documented tools", () => {
+test("mcp: tools/list offers exactly the five documented tools and seven regions", () => {
   const res = JSON.parse(mcpHandle(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" })));
   const names = res.result.tools.map((t) => t.name).sort();
   assert.deepEqual(names, ["calendar_subscribe_links", "event_details", "events_by_region", "search_events", "this_week"]);
+  const regionTool = res.result.tools.find((t) => t.name === "events_by_region");
+  assert.deepEqual(regionTool.inputSchema.properties.region.enum, [
+    "photon-mountain",
+    "space-peak",
+    "fusion-canyon",
+    "genome-basin",
+    "aero-plateau",
+    "therma-mesa",
+    "statewide",
+  ]);
+  assert.match(regionTool.inputSchema.properties.region.description, /Aurora \(Fitzsimons \/ CU Anschutz\)/);
+  assert.match(regionTool.inputSchema.properties.region.description, /Aurora Airport \/ DIA corridor/);
 });
 
 test("mcp: unknown methods answer a JSON-RPC error, notifications stay silent", () => {
