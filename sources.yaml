@@ -154,3 +154,100 @@
   region: fusion-canyon
   trusted_startup_org: true
   default_category: accelerator
+
+- id: fitzsimons-innovation-community
+  name: Fitzsimons Innovation Community
+  kind: web
+  url: https://fitzsimonsinnovation.com/
+  region: genome-basin
+  trusted_startup_org: true
+  default_category: biotech
+
+- id: cu-anschutz-innovations
+  name: CU Anschutz Innovations
+  kind: web
+  url: https://www.cuanschutz.edu/innovations
+  region: genome-basin
+  trusted_startup_org: true
+  default_category: university
+
+- id: colorado-bioscience-association
+  name: Colorado BioScience Association
+  kind: web
+  url: https://cobioscience.com/networking-events/calendar/
+  region: genome-basin
+  trusted_startup_org: true
+  default_category: biotech
+
+- id: aurora-economic-development-council
+  name: Aurora Economic Development Council
+  kind: web
+  url: https://auroraedc.com/
+  region: genome-basin
+  trusted_startup_org: true
+  default_category: community
+
+- id: colorado-space-business-roundtable
+  name: Colorado Space Business Roundtable
+  kind: ics
+  url: https://coloradosbr.org/events/
+  feed_url: https://coloradosbr.org/events/?ical=1
+  region: aero-plateau
+  trusted_startup_org: true
+  default_category: aerospace
+
+- id: aerospace-colorado
+  name: Aerospace Colorado
+  kind: web
+  url: https://aerospacecolorado.org/
+  region: aero-plateau
+  trusted_startup_org: true
+  default_category: aerospace
+
+- id: south-metro-denver-chamber
+  name: South Metro Denver Chamber
+  kind: web
+  url: https://www.bestchamber.com/
+  region: aero-plateau
+  trusted_startup_org: true
+  default_category: community
+
+- id: wings-exploration-of-flight
+  name: Wings Over the Rockies Exploration of Flight
+  kind: web
+  url: https://wingsmuseum.org/visit/locations/exploration-of-flight/
+  region: aero-plateau
+  trusted_startup_org: true
+  default_category: aerospace
+
+- id: scape-durango
+  name: SCAPE Southwest Colorado Accelerator
+  kind: web
+  url: https://www.goscape.org/events
+  region: therma-mesa
+  trusted_startup_org: true
+  default_category: accelerator
+
+- id: durango-chamber-of-commerce
+  name: Durango Chamber of Commerce
+  kind: web
+  url: https://durangobusiness.org/
+  region: therma-mesa
+  trusted_startup_org: true
+  default_category: community
+
+- id: durango-space
+  name: Durango Space
+  kind: web
+  url: https://www.durangospace.com/
+  region: therma-mesa
+  trusted_startup_org: true
+  default_category: community
+
+- id: fort-lewis-katz-school-of-business
+  name: Fort Lewis College Katz School of Business
+  kind: web
+  url: https://www.fortlewis.edu/academics/schools-departments/katz-school-of-business/katz-school-of-business-home
+  region: therma-mesa
+  trusted_startup_org: true
+  default_category: university
