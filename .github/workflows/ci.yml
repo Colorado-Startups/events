@@ -28,4 +28,5 @@ jobs:
         python3 -I tools/checks.py
         node scripts/aggregate.mjs --offline
         node --test scripts/test.mjs
+        node --test worker/test/worker.test.mjs
       standard: bash tools/secret_scan.sh

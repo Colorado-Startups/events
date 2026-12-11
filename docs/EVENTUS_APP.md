@@ -17,7 +17,7 @@ flowchart LR
 | 1 | Connect GitHub & fork `events` | Personal or org repository ready | `$0` |
 | 2 | Pick event sources in `sources.yaml` | Custom city and sector feeds configured | `$0` |
 | 3 | Deploy Cloudflare Worker (`worker/`) | Live `/`, `/events.json`, `/calendar.ics`, `/feed.xml` | `$0` Free Tier |
-| 4 | Enable 6h Cron (`0 */6 * * *`) | Automatic feed refresh with fail-open guards | `$0` Free Tier |
+| 4 | Enable 6h Cron (`0 */6 * * *`) | `scheduled()` heartbeat or rebuild webhook alongside `sync.yml` | `$0` Free Tier |
 | 5 | Copy `/mcp` URL into AI Desktop App | Keyless 5-tool read-only event queries | `$0` |
 
 ## Architecture Summary

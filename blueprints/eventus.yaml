@@ -55,7 +55,7 @@ quests:
     outcome: Worker serves HTML calendar, events.json, calendar.ics, and feed.xml at $0 tier
   - id: 4-enable-cron
     title: Enable 6-Hour ICS Refresh
-    outcome: Cloudflare Cron triggers scheduled feed aggregation with fail-open guards
+    outcome: Worker scheduled handler runs 6h health heartbeat or optional rebuild webhook alongside sync.yml
   - id: 5-connect-ai-desktop
     title: Bind Streamable HTTP /mcp
     outcome: Allowed AI Desktop Apps query upcoming events with zero API keys

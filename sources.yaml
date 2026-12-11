@@ -207,7 +207,7 @@
 - id: south-metro-denver-chamber
   name: South Metro Denver Chamber
   kind: web
-  url: https://www.southmetro.org/
+  url: https://www.bestchamber.com/
   region: aero-plateau
   trusted_startup_org: true
   default_category: community

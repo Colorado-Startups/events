@@ -1,11 +1,11 @@
 // Eventus Worker: $0 Cloudflare Free Edge host for HTML calendar hub,
 // events.json, RFC 5545 calendar.ics, RSS feed.xml, and Streamable HTTP /mcp.
-// Runs completely in-memory with zero filesystem reads at request time.
+// Runs completely in-memory with zero filesystem or Node-runtime reads at request time.
 
 import distEvents from "../../dist/events.json" with { type: "json" };
-import { buildIcs } from "../../scripts/lib/ics-builder.mjs";
+import { buildIcs, validUrl } from "../../scripts/lib/ics-builder.mjs";
 import { buildRss } from "../../scripts/lib/rss-builder.mjs";
-import { answerTool, negotiateProtocol, TOOLS } from "../../mcp/stdio-server.mjs";
+import { answerTool, ICS_URL, negotiateProtocol, TOOLS } from "../../mcp/core.mjs";
 
 const WORKER_SERVER_INFO = {
   name: "eventus",
@@ -40,12 +40,14 @@ function renderHtml(bundle, origin) {
     .join("");
   const eventRows = events
     .slice(0, 25)
-    .map(
-      (ev) =>
+    .map((ev) => {
+      const safeUrl = validUrl(ev.url);
+      return (
         `<li><strong>${esc(ev.title)}</strong> <span class="meta">${esc(ev.start)} | ${esc(ev.region || "statewide")}</span>` +
-        (ev.url ? ` <a href="${esc(ev.url)}" rel="noopener">Details</a>` : "") +
-        `</li>`,
-    )
+        (safeUrl ? ` <a href="${esc(safeUrl)}" rel="noopener">Details</a>` : "") +
+        `</li>`
+      );
+    })
     .join("");
   return `<!doctype html>
 <html lang="en">
@@ -101,6 +103,9 @@ function handleMcpMessage(raw, events, meta, now) {
     req = JSON.parse(raw);
   } catch {
     return jsonRpcError(null, -32700, "parse error");
+  }
+  if (!req || typeof req !== "object" || Array.isArray(req)) {
+    return jsonRpcError(null, -32600, "invalid request");
   }
   const { id, method, params } = req;
   switch (method) {
@@ -189,6 +194,23 @@ export function createWorkerApp(bundle = distEvents, now = () => new Date()) {
         }
       }
       return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    },
+
+    async scheduled(event, env, ctx) {
+      const target = typeof env?.REBUILD_WEBHOOK_URL === "string" && validUrl(env.REBUILD_WEBHOOK_URL)
+        ? env.REBUILD_WEBHOOK_URL
+        : ICS_URL;
+      const run = (async () => {
+        try {
+          const method = target === ICS_URL ? "HEAD" : "POST";
+          const res = await fetch(target, { method });
+          console.log(JSON.stringify({ cron: event?.cron ?? "manual", target, status: res.status, indexed: events.length }));
+        } catch (err) {
+          console.log(JSON.stringify({ cron: event?.cron ?? "manual", target, error: err instanceof Error ? err.message : String(err) }));
+        }
+      })();
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run);
+      await run;
     },
   };
 }

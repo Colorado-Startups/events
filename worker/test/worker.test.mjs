@@ -73,3 +73,37 @@ test("worker handles Streamable HTTP /mcp GET discovery and POST JSON-RPC calls"
   assert.equal(parsed.region, "photon-mountain");
   assert.ok(parsed.count >= 1);
 });
+
+test("worker rejects non-object JSON-RPC, strips unsafe HTML hrefs, and runs scheduled()", async () => {
+  const app = createWorkerApp({
+    generatedAt: "2026-12-10T00:00:00.000Z",
+    counts: { sources: 1 },
+    events: [
+      {
+        id: "ev-xss",
+        title: "Pitch Night",
+        start: "2026-12-12T18:00:00-07:00",
+        region: "photon-mountain",
+        url: "javascript:alert(1)",
+      },
+    ],
+  });
+
+  const html = await (await app.fetch(new Request("https://events.example.com/"))).text();
+  assert.ok(!html.includes("javascript:alert(1)"));
+
+  const badRpc = await app.fetch(
+    new Request("https://events.example.com/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "null",
+    }),
+  );
+  assert.equal(badRpc.status, 200);
+  const badBody = await badRpc.json();
+  assert.equal(badBody.error.code, -32600);
+
+  let waited = false;
+  await app.scheduled({ cron: "0 */6 * * *" }, {}, { waitUntil: () => { waited = true; } });
+  assert.equal(waited, true);
+});
