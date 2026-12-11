@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, "dist", "events.json");
 
-const SERVER_INFO = {
+export const SERVER_INFO = {
   name: "eventus-local",
   version: "1.0.0",
   title: "Eventus by Colorado Startups (local, offline)",
@@ -51,7 +51,7 @@ const REGIONS = {
   statewide: "online and statewide events across Colorado",
 };
 
-const TOOLS = [
+export const TOOLS = [
   {
     name: "search_events",
     description: "Search Colorado startup events by topic, city or organizer.",
