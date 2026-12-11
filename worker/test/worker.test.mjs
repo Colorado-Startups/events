@@ -107,3 +107,67 @@ test("worker rejects non-object JSON-RPC, strips unsafe HTML hrefs, and runs sch
   await app.scheduled({ cron: "0 */6 * * *" }, {}, { waitUntil: () => { waited = true; } });
   assert.equal(waited, true);
 });
+
+test("worker filters expired events from HTML/RSS and scopes calendar_subscribe_links to origin", async () => {
+  const clockPastEnd = () => new Date("2026-12-20T00:00:00.000Z");
+  const app = createWorkerApp(
+    {
+      generatedAt: "2026-12-01T00:00:00.000Z",
+      counts: { sources: 2 },
+      events: [
+        {
+          id: "ev-past",
+          title: "Expired Event",
+          start: "2026-12-10T17:00:00-07:00",
+          end: "2026-12-10T19:00:00-07:00",
+          region: "photon-mountain",
+          url: "https://events.example.com/past",
+        },
+        {
+          id: "ev-future",
+          title: "Upcoming Event",
+          start: "2026-12-22T17:00:00-07:00",
+          end: "2026-12-22T19:00:00-07:00",
+          region: "photon-mountain",
+          url: "https://events.example.com/future",
+        },
+      ],
+    },
+    clockPastEnd,
+  );
+
+  const html = await (await app.fetch(new Request("https://buyer.example.org/"))).text();
+  assert.ok(!html.includes("Expired Event"));
+  assert.ok(html.includes("Upcoming Event"));
+
+  const rss = await (await app.fetch(new Request("https://buyer.example.org/feed.xml"))).text();
+  assert.ok(!rss.includes("Expired Event"));
+  assert.ok(rss.includes("Upcoming Event"));
+
+  const subRes = await app.fetch(
+    new Request("https://buyer.example.org/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "calendar_subscribe_links", arguments: {} } }),
+    }),
+  );
+  const subPayload = JSON.parse((await subRes.json()).result.content[0].text);
+  assert.equal(subPayload.links.ics, "https://buyer.example.org/calendar.ics");
+  assert.equal(subPayload.links.apple, "webcal://buyer.example.org/calendar.ics");
+
+  const logs = [];
+  const origLog = console.log;
+  console.log = (entry) => logs.push(entry);
+  try {
+    await app.scheduled(
+      { cron: "0 */6 * * *" },
+      { REBUILD_WEBHOOK_URL: "https://secret.example.invalid/token/do-not-log" },
+      { waitUntil: () => {} },
+    );
+  } finally {
+    console.log = origLog;
+  }
+  assert.equal(logs.length, 1);
+  assert.ok(logs[0].includes('"target":"rebuild-webhook"'));
+  assert.ok(!logs[0].includes("do-not-log"));
+});

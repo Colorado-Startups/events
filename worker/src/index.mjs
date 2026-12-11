@@ -4,7 +4,7 @@
 
 import distEvents from "../../dist/events.json" with { type: "json" };
 import { buildIcs, validUrl } from "../../scripts/lib/ics-builder.mjs";
-import { buildRss } from "../../scripts/lib/rss-builder.mjs";
+import { buildRss, isExpired } from "../../scripts/lib/rss-builder.mjs";
 import { answerTool, ICS_URL, negotiateProtocol, TOOLS } from "../../mcp/core.mjs";
 
 const WORKER_SERVER_INFO = {
@@ -30,8 +30,8 @@ function esc(value) {
     .replace(/"/g, "&quot;");
 }
 
-function renderHtml(bundle, origin) {
-  const events = bundle.events ?? [];
+function renderHtml(bundle, origin, nowMs = Date.now()) {
+  const events = (bundle.events ?? []).filter((ev) => !isExpired(ev, nowMs));
   const counts = new Map();
   for (const ev of events) counts.set(ev.region || "statewide", (counts.get(ev.region || "statewide") ?? 0) + 1);
   const regionRows = [...counts.entries()]
@@ -151,7 +151,7 @@ export function createWorkerApp(bundle = distEvents, now = () => new Date()) {
         return new Response(null, { status: 204, headers: CORS_HEADERS });
       }
       if (url.pathname === "/" && request.method === "GET") {
-        return new Response(renderHtml(bundle, url.origin), {
+        return new Response(renderHtml(bundle, url.origin, now().getTime()), {
           headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff" },
         });
       }
@@ -166,7 +166,7 @@ export function createWorkerApp(bundle = distEvents, now = () => new Date()) {
         });
       }
       if (url.pathname === "/feed.xml" && request.method === "GET") {
-        return new Response(buildRss(events, { now: generatedAt }), {
+        return new Response(buildRss(events, { now: now() }), {
           headers: { "Content-Type": "application/rss+xml; charset=utf-8", ...CORS_HEADERS },
         });
       }
@@ -184,7 +184,12 @@ export function createWorkerApp(bundle = distEvents, now = () => new Date()) {
           );
         }
         if (request.method === "POST") {
-          const out = handleMcpMessage(await request.text(), events, { generatedAt: bundle.generatedAt }, now);
+          const out = handleMcpMessage(
+            await request.text(),
+            events,
+            { generatedAt: bundle.generatedAt, calendarUrl: `${url.origin}/calendar.ics` },
+            now,
+          );
           if (out === null) {
             return new Response(null, { status: 202, headers: CORS_HEADERS });
           }
@@ -200,13 +205,14 @@ export function createWorkerApp(bundle = distEvents, now = () => new Date()) {
       const target = typeof env?.REBUILD_WEBHOOK_URL === "string" && validUrl(env.REBUILD_WEBHOOK_URL)
         ? env.REBUILD_WEBHOOK_URL
         : ICS_URL;
+      const safeTarget = target === ICS_URL ? ICS_URL : "rebuild-webhook";
       const run = (async () => {
         try {
           const method = target === ICS_URL ? "HEAD" : "POST";
           const res = await fetch(target, { method });
-          console.log(JSON.stringify({ cron: event?.cron ?? "manual", target, status: res.status, indexed: events.length }));
+          console.log(JSON.stringify({ cron: event?.cron ?? "manual", target: safeTarget, status: res.status, indexed: events.length }));
         } catch (err) {
-          console.log(JSON.stringify({ cron: event?.cron ?? "manual", target, error: err instanceof Error ? err.message : String(err) }));
+          console.log(JSON.stringify({ cron: event?.cron ?? "manual", target: safeTarget, error: err instanceof Error ? err.name : "fetch_error" }));
         }
       })();
       if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run);

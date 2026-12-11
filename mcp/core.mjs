@@ -9,20 +9,24 @@ export const SERVER_INFO = {
 };
 
 export const ICS_URL = "https://coloradostartups.org/calendar.ics";
-export const WEBCAL_URL = "webcal://coloradostartups.org/calendar.ics";
-export const SUBSCRIBE_LINKS = {
-  google: "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(WEBCAL_URL),
-  apple: WEBCAL_URL,
-  outlook:
-    "https://outlook.live.com/calendar/0/addfromweb?url=" +
-    encodeURIComponent(WEBCAL_URL) +
-    "&name=Colorado%20Startups%20Events",
-  outlook365:
-    "https://outlook.office.com/calendar/0/addfromweb?url=" +
-    encodeURIComponent(WEBCAL_URL) +
-    "&name=Colorado%20Startups%20Events",
-  ics: ICS_URL,
-};
+export function subscribeLinksFor(icsUrl = ICS_URL) {
+  const webcalUrl = String(icsUrl || ICS_URL).replace(/^https?:\/\//i, "webcal://");
+  return {
+    google: "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcalUrl),
+    apple: webcalUrl,
+    outlook:
+      "https://outlook.live.com/calendar/0/addfromweb?url=" +
+      encodeURIComponent(webcalUrl) +
+      "&name=Colorado%20Startups%20Events",
+    outlook365:
+      "https://outlook.office.com/calendar/0/addfromweb?url=" +
+      encodeURIComponent(webcalUrl) +
+      "&name=Colorado%20Startups%20Events",
+    ics: icsUrl || ICS_URL,
+  };
+}
+
+export const SUBSCRIBE_LINKS = subscribeLinksFor(ICS_URL);
 
 export const REGIONS = {
   "photon-mountain": "Boulder, Golden, Arvada, Denver",
@@ -176,7 +180,10 @@ export function answerTool(name, args = {}, events = [], now = () => new Date(),
       return asText({ ...meta, count: hits.length, region, events: hits.map(summaryOf) });
     }
     case "calendar_subscribe_links":
-      return asText({ links: SUBSCRIBE_LINKS, note: "The ICS link works in any RFC 5545 client; refresh is every 6 hours." });
+      return asText({
+        links: subscribeLinksFor(meta?.calendarUrl ?? ICS_URL),
+        note: "The ICS link works in any RFC 5545 client; refresh is every 6 hours.",
+      });
     case "event_details": {
       const hit = events.find((e) => e.id === args.id);
       return hit ? asText(hit) : asText(`no event with id "${args.id}"; search first and copy the id exactly`);
