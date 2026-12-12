@@ -192,4 +192,4 @@ node --test worker/test/worker.test.mjs
 | `server.json` | the MCP Registry listing |
 | `dist/` | build output: events.json, calendar.ics, feed.xml |
 
-License: CC0-1.0 for content ([LICENSES/CC0-1.0.txt](LICENSES/CC0-1.0.txt)), Apache-2.0 and 0BSD for code ([LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt), [LICENSES/0BSD.txt](LICENSES/0BSD.txt)).
+License: CC0-1.0 for content ([LICENSE](LICENSE)), Apache-2.0 and 0BSD for code ([LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt), [LICENSES/0BSD.txt](LICENSES/0BSD.txt)).

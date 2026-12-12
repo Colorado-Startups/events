@@ -39,7 +39,7 @@ All four must pass before you push. CI runs exactly these plus the secret scan.
 2. Never submit a form on an organizer's site.
 3. Never copy a key, token or password anywhere.
 4. Never weaken the relevance filter to let noise in without a test that proves the change.
-5. Zero npm runtime dependencies. Node 20+ standard library only.
+5. Zero npm runtime dependencies. Node 24+ standard library only.
 
 ## Where a change goes
 
