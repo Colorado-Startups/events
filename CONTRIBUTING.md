@@ -15,12 +15,12 @@ flowchart LR
 
 | Gate | Command |
 | --- | --- |
-| Text gate self-test | `python3 -I tools/checks.py --self-test` |
-| Text gate | `python3 -I tools/checks.py` |
+| Text gate self-test | `node tools/checks.ts --self-test` |
+| Text gate | `node tools/checks.ts` |
 | Offline build | `node scripts/aggregate.mjs --offline` |
 | Behavior tests | `node --test scripts/test.mjs` |
 
-All pass locally before you push. Node 20+ and Python 3, nothing to install.
+All pass locally before you push. Node 24+ standard library only, nothing to install.
 
 ## The fast paths
 
@@ -39,7 +39,7 @@ All pass locally before you push. Node 20+ and Python 3, nothing to install.
 | Write "Colorado", never the abbreviation, in prose | house style |
 | Sign off with `git commit -s` | the DCO check requires it |
 | Say when an AI agent helped | honest attribution |
-| No contact data, no secrets in git | `tools/checks.py` refuses them |
+| No contact data, no secrets in git | `tools/checks.ts` refuses them |
 | Zero runtime dependencies | CI stays fast and offline-safe |
 
 ## Commit sign-off

@@ -1,30 +1,28 @@
-# Colorado Startups Events + Eventus
+# Colorado Startups Events (Customer #1 of Calendriel)
 
-**One calendar for every startup event in Colorado. One MCP server for every AI desktop app.**
+**One calendar for every startup and investor event in Colorado. Powered by [Colorado-Startups/calendriel](https://github.com/Colorado-Startups/calendriel).**
 
 ```mermaid
 flowchart LR
-  A["16 public feeds<br/>Luma, Meetup, ICS, web"] --> B["aggregate.mjs<br/>every 6 hours"]
+  ENG["Colorado-Startups/calendriel<br/>product.lock + bump.yml"] -->|"Customer #1 Config"| BP["blueprints/calendriel.yaml<br/>6 Locked Regions + Statewide"]
+  A["28 public feeds<br/>Luma, Meetup, ICS, web"] --> B["aggregate.mjs<br/>every 6 hours"]
   C["data/community-events.json<br/>curated seed"] --> B
   B --> D["relevance filter<br/>Colorado + startup only"]
   D --> E["dedup<br/>same event, many sources"]
-  E --> F["dist/events.json"]
-  E --> G["dist/calendar.ics"]
-  E --> H["dist/feed.xml"]
-  F --> I["Eventus MCP<br/>read-only, 5 tools"]
-  G --> J["your calendar app"]
-  H --> K["your RSS reader"]
-  I --> L["7 AI desktop apps"]
+  E --> F["dist/events.json + dist/calendar.ics + dist/feed.xml"]
+  F --> I["Calendriel MCP (/mcp/calendriel)<br/>+ /mcp/eventus alias"]
+  I --> L["8 AI desktop apps"]
 ```
 
-> **Eventus is an AI agent run by Colorado Startups.** It reads public feeds. It never registers you, emails you or sells data.
+> **Calendriel (with the `/mcp/eventus` compatibility alias) is an AI agent run by Colorado Startups.** It reads public feeds. It never registers you, emails you or sells data.
 
 | KPI | Value |
 | --- | --- |
-| Event sources | 16 |
+| Upstream engine | [`Colorado-Startups/calendriel`](https://github.com/Colorado-Startups/calendriel) (`product.lock`) |
+| Event sources | 28 |
 | Sync cadence | every 6 hours |
-| Runtime dependencies | 0 (Node 20+ standard library) |
-| AI apps supported | 7 |
+| Runtime dependencies | 0 (Node 24+ standard library) |
+| AI apps supported | 8 |
 | Cost to subscribe | $0 |
 
 ## Subscribe in one click
@@ -173,22 +171,25 @@ The filter is in [`scripts/lib/relevance.mjs`](scripts/lib/relevance.mjs). The p
 ## Verify locally
 
 ```bash
-python3 -I tools/checks.py --self-test
-python3 -I tools/checks.py
+node tools/checks.ts --self-test
+node tools/checks.ts
 node scripts/aggregate.mjs --offline
 node --test scripts/test.mjs
+node --test worker/test/worker.test.mjs
 ```
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `sources.yaml` | the registry of public event feeds |
+| `product.lock` & `.github/workflows/bump.yml` | upstream pin to `Colorado-Startups/calendriel` |
+| `blueprints/calendriel.yaml` | Customer #1 topic, 6 locked regions + statewide, endpoints |
+| `sources.yaml` | the registry of 28 public event feeds |
 | `data/community-events.json` | curated seed events |
 | `scripts/` | the zero-dependency Node pipeline |
 | `mcp/stdio-server.mjs` | the optional local offline MCP server |
-| `plugins/eventus/` | the plugin package (marketplace, MCP config, skill) |
+| `plugins/eventus/` | the plugin package (compatibility marketplace & skill) |
 | `server.json` | the MCP Registry listing |
 | `dist/` | build output: events.json, calendar.ics, feed.xml |
 
-License: CC0-1.0 for content, 0BSD for code ([LICENSES/0BSD.txt](LICENSES/0BSD.txt)).
+License: CC0-1.0 for content ([LICENSES/CC0-1.0.txt](LICENSES/CC0-1.0.txt)), Apache-2.0 and 0BSD for code ([LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt), [LICENSES/0BSD.txt](LICENSES/0BSD.txt)).
