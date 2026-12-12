@@ -38,15 +38,18 @@ geography:
     - slug: genome-basin
       label: Genome Basin
       domain: genomebasin.co
-      cities: [aurora, fitzsimons, anschutz]
+      cities: [aurora]
+      places: [fitzsimons, anschutz]
     - slug: aero-plateau
       label: Aero Plateau
       domain: aeroplateau.co
-      cities: [centennial, englewood, lone tree, aurora airport, denver international airport, dia]
+      cities: [centennial, englewood, lone tree]
+      places: [aurora airport, denver international airport, dia]
     - slug: therma-mesa
       label: Therma Mesa
       domain: thermamesa.co
-      cities: [durango, cortez, pagosa springs, telluride, southwest colorado]
+      cities: [durango, cortez, pagosa springs, telluride]
+      places: [southwest colorado]
     - slug: statewide
       label: Statewide
       domain: coloradostartups.org
