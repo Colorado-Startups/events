@@ -1,0 +1,55 @@
+name: bump
+
+on:
+  schedule:
+    - cron: "17 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-product-lock
+  cancel-in-progress: true
+
+jobs:
+  bump:
+    name: Check upstream Calendriel pin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Compare product.lock against upstream Colorado-Startups/calendriel main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          current="$(sed -n 's/^sha: //p' product.lock | head -n1)"
+          latest="$(gh api repos/Colorado-Startups/calendriel/commits/main --jq '.sha')"
+          echo "current=$current latest=$latest"
+          if [ -z "$latest" ] || [ "$current" = "$latest" ]; then
+            echo "Up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="chore/bump-calendriel-${latest:0:7}"
+          git checkout -b "$branch"
+          node -e '
+            const fs = require("node:fs");
+            const sha = process.argv[1];
+            const raw = fs.readFileSync("product.lock", "utf8");
+            fs.writeFileSync("product.lock", raw.replace(/^sha: .+$/m, "sha: " + sha));
+          ' "$latest"
+          git add product.lock
+          git commit -s -m "chore(bump): pin calendriel engine to ${latest:0:7}"
+          git push -u origin "$branch"
+          gh pr create \
+            --title "chore(bump): pin calendriel engine to ${latest:0:7}" \
+            --body "Automated weekly check of Colorado-Startups/calendriel main -> $latest."
