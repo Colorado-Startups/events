@@ -1,0 +1,67 @@
+name: bump
+
+on:
+  schedule:
+    - cron: "17 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-product-lock
+  cancel-in-progress: true
+
+jobs:
+  bump:
+    name: Check upstream Calendriel pin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Compare product.lock against upstream Colorado-Startups/calendriel main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          current="$(sed -n 's/^sha: //p' product.lock | head -n1)"
+          latest="$(gh api repos/Colorado-Startups/calendriel/commits/main --jq '.sha')"
+          echo "current=$current latest=$latest"
+          if ! [[ "$latest" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid upstream SHA: $latest" >&2
+            exit 1
+          fi
+          if [ "$current" = "$latest" ]; then
+            echo "Up to date."
+            exit 0
+          fi
+          branch="chore/bump-calendriel-${latest:0:7}"
+          existing_pr="$(gh pr list --state open --head "$branch" --json number --jq 'length')"
+          if [ "$existing_pr" -gt 0 ] || git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo "Bump branch or open PR already exists for $branch."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          updated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          node -e '
+            const fs = require("node:fs");
+            const [sha, ts] = process.argv.slice(1);
+            let raw = fs.readFileSync("product.lock", "utf8");
+            raw = raw.replace(/^sha: .+$/m, "sha: " + sha);
+            raw = raw.replace(/^updated_at: .+$/m, "updated_at: " + ts);
+            fs.writeFileSync("product.lock", raw);
+          ' "$latest" "$updated_at"
+          git add product.lock
+          git commit -s -m "chore(bump): pin calendriel engine to ${latest:0:7}"
+          git push -u origin "$branch"
+          gh pr create \
+            --title "chore(bump): pin calendriel engine to ${latest:0:7}" \
+            --body "Automated weekly check of Colorado-Startups/calendriel main -> $latest."
