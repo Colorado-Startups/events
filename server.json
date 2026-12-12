@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Colorado-Startups/eventus",
   "title": "Eventus by Colorado Startups",
-  "description": "Eventus (AI agent by Colorado Startups): read-only Colorado startup events and calendar MCP.",
-  "version": "1.0.0",
+  "description": "Colorado startup events MCP powered by Calendriel (AI agent by Colorado Startups); /mcp/eventus alias.",
+  "version": "1.0.1",
   "repository": {
     "url": "https://github.com/Colorado-Startups/events",
     "source": "github"

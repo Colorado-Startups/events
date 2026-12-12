@@ -6,8 +6,8 @@
 
 | Gate | Done |
 | --- | --- |
-| `python3 -I tools/checks.py --self-test` passes | [ ] |
-| `python3 -I tools/checks.py` passes | [ ] |
+| `node tools/checks.ts --self-test` passes | [ ] |
+| `node tools/checks.ts` passes | [ ] |
 | `node scripts/aggregate.mjs --offline` builds | [ ] |
 | `node --test scripts/test.mjs` passes | [ ] |
 | Commits signed off (`git commit -s`) | [ ] |

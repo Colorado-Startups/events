@@ -33,13 +33,14 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: "24"
 
       - name: Verify the gates first
         # The offline build runs before the tests so a fresh checkout always
         # has dist/events.json in place.
         run: |
-          python3 -I tools/checks.py
+          node tools/checks.ts --self-test
+          node tools/checks.ts
           node scripts/aggregate.mjs --offline
           node --test scripts/test.mjs
 
