@@ -1,45 +1,57 @@
 schema: colorado-startups.calendriel/v1
 name: Startups and Investors in Colorado
 slug: calendriel
-community: Colorado Startups
-topic: startups, founders, venture, pitch, angel, incubator, accelerator, coworking, deep-tech, AI
-time_zone: America/Denver
-cadence_cron: "0 */6 * * *"
+disclosure: Calendriel is an open-source AI agent run by Colorado Startups. It reads public feeds and never registers people for events.
 upstream_engine: Colorado-Startups/calendriel
 upstream_companion_lock: product.lock
-public_outputs:
-  calendar_ics: https://coloradostartups.org/calendar.ics
-  mcp_primary: https://coloradostartups.org/mcp/calendriel
-  mcp_compat_alias: https://coloradostartups.org/mcp/eventus
-regions:
-  - slug: photon-mountain
-    name: Photon Mountain
-    domain: photonmountain.co
-    cities: [Boulder, Longmont, Broomfield, Lafayette, Louisville, Superior, Westminster]
-  - slug: space-peak
-    name: Space Peak
-    domain: spacepeak.co
-    cities: [Colorado Springs, Pueblo, Manitou Springs, Monument, Canon City]
-  - slug: fusion-canyon
-    name: Fusion Canyon
-    domain: fusioncanyon.co
-    cities: [Fort Collins, Loveland, Greeley, Windsor]
-  - slug: genome-basin
-    name: Genome Basin
-    domain: genomebasin.co
-    cities: [Denver, Aurora, Lakewood, Littleton, Centennial, Englewood]
-  - slug: aero-plateau
-    name: Aero Plateau
-    domain: aeroplateau.co
-    cities: [Golden, Arvada, Wheat Ridge, Edgewater]
-  - slug: therma-mesa
-    name: Therma Mesa
-    domain: thermamesa.co
-    cities: [Grand Junction, Durango, Telluride, Steamboat Springs, Glenwood Springs, Aspen]
-  - slug: statewide
-    name: Statewide
-    domain: coloradostartups.org
-    cities: [Statewide, Colorado]
+
+community:
+  name: Startups and Investors in Colorado
+  topic: startups, founders, venture, pitch, angel, incubator, accelerator, coworking, deep-tech, AI
+  time_zone: America/Denver
+  window_days: 90
+  refresh_cron: "0 */6 * * *"
+
+geography:
+  places:
+    - colorado
+    - boulder
+    - denver
+    - colorado springs
+    - fort collins
+  zip_ranges:
+    - min: 80000
+      max: 81658
+  sub_regions:
+    - slug: photon-mountain
+      label: Photon Mountain
+      domain: photonmountain.co
+      cities: [boulder, golden, arvada, denver]
+    - slug: space-peak
+      label: Space Peak
+      domain: spacepeak.co
+      cities: [colorado springs, fountain]
+    - slug: fusion-canyon
+      label: Fusion Canyon
+      domain: fusioncanyon.co
+      cities: [fort collins, loveland, windsor]
+    - slug: genome-basin
+      label: Genome Basin
+      domain: genomebasin.co
+      cities: [aurora, fitzsimons, anschutz]
+    - slug: aero-plateau
+      label: Aero Plateau
+      domain: aeroplateau.co
+      cities: [centennial, englewood, lone tree, aurora airport, denver international airport, dia]
+    - slug: therma-mesa
+      label: Therma Mesa
+      domain: thermamesa.co
+      cities: [durango, cortez, pagosa springs, telluride, southwest colorado]
+    - slug: statewide
+      label: Statewide
+      domain: coloradostartups.org
+      cities: []
+
 source_count: 28
 sources_file: sources.yaml
 seed_file: data/community-events.json
@@ -49,12 +61,11 @@ endpoints:
   ics: "/calendar.ics"
   rss: "/feed.xml"
   mcp: "/mcp"
-  server_card: "/.well-known/mcp/server-card.json"
+  server_card: "/mcp/server-card"
 mcp_tools:
   - search_events
   - this_week
   - events_by_region
   - calendar_subscribe_links
   - event_details
-  - propose_blueprint
   - suggest_source_issue
