@@ -70,7 +70,14 @@ let seq = 0;
 function geoFields(src) {
   const out = {};
   if (typeof src?.address === "string" && src.address.trim()) out.address = src.address.trim();
-  if (typeof src?.lat === "number" && Number.isFinite(src.lat) && typeof src?.lon === "number" && Number.isFinite(src.lon)) {
+  if (
+    typeof src?.lat === "number" &&
+    Number.isFinite(src.lat) &&
+    Math.abs(src.lat) <= 90 &&
+    typeof src?.lon === "number" &&
+    Number.isFinite(src.lon) &&
+    Math.abs(src.lon) <= 180
+  ) {
     out.lat = src.lat;
     out.lon = src.lon;
   }
@@ -123,23 +130,30 @@ function recordFromCommunity(event) {
   };
 }
 
+function normVenueKey(text) {
+  return String(text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
 async function readVenueGeo(root = ROOT) {
   try {
     const raw = await readFile(path.join(root, "data", "venue-geo.json"), "utf8");
     const parsed = JSON.parse(raw);
     const out = new Map();
     for (const [key, val] of Object.entries(parsed?.venues ?? {})) {
-      if (val && typeof val === "object") out.set(key.trim().toLowerCase(), val);
+      if (val && typeof val === "object") out.set(normVenueKey(key), val);
     }
     return out;
-  } catch {
-    return new Map();
+  } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
+      return new Map();
+    }
+    throw err;
   }
 }
 
 export function applyVenueGeo(event, venues) {
   if (!event.location || event.placement === "inside" || event.placement === "surrounding") return event;
-  const hit = venues.get(String(event.location).trim().toLowerCase());
+  const hit = venues.get(normVenueKey(event.location));
   if (!hit) return event;
   const next = { ...event, ...geoFields(hit) };
   if (typeof hit.region === "string" && hit.region.trim()) next.region = hit.region.trim();

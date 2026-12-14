@@ -117,7 +117,14 @@ function veventLines(event, now) {
   }
   lines.push(`SUMMARY:${escapeText(event.title)}`);
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
-  if (typeof event.lat === "number" && Number.isFinite(event.lat) && typeof event.lon === "number" && Number.isFinite(event.lon)) {
+  if (
+    typeof event.lat === "number" &&
+    Number.isFinite(event.lat) &&
+    Math.abs(event.lat) <= 90 &&
+    typeof event.lon === "number" &&
+    Number.isFinite(event.lon) &&
+    Math.abs(event.lon) <= 180
+  ) {
     lines.push(`GEO:${event.lat};${event.lon}`);
   }
   const url = validUrl(event.url);
@@ -139,10 +146,30 @@ function descriptionOf(event) {
   return bits.join("\n\n");
 }
 
+const DENVER_VTIMEZONE = [
+  "BEGIN:VTIMEZONE",
+  "TZID:America/Denver",
+  "BEGIN:DAYLIGHT",
+  "TZOFFSETFROM:-0700",
+  "TZOFFSETTO:-0600",
+  "TZNAME:MDT",
+  "DTSTART:19700308T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+  "END:DAYLIGHT",
+  "BEGIN:STANDARD",
+  "TZOFFSETFROM:-0600",
+  "TZOFFSETTO:-0700",
+  "TZNAME:MST",
+  "DTSTART:19701101T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
 /**
  * The calendar text for a list of events.
  * @param {object[]} events events with title, start, end, location, url
- * @param {{ now?: Date }} opts a fixed DTSTAMP for deterministic output
+ * @param {{ now?: Date, calName?: string }} opts a fixed DTSTAMP for deterministic output
  */
 export function buildIcs(events, { now = new Date(), calName = CALNAME } = {}) {
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -158,6 +185,8 @@ export function buildIcs(events, { now = new Date(), calName = CALNAME } = {}) {
     "X-PUBLISHED-TTL:PT6H",
   ];
   const body = events.flatMap((e) => veventLines(e, stamp));
-  const lines = [...head, ...body, "END:VCALENDAR"];
+  // RFC 5545 section 3.4 requires at least one component inside VCALENDAR.
+  const components = body.length > 0 ? body : DENVER_VTIMEZONE;
+  const lines = [...head, ...components, "END:VCALENDAR"];
   return lines.map(foldLine).join("\r\n") + "\r\n";
 }

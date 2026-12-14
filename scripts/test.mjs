@@ -615,7 +615,17 @@ test("offline build: produces valid dist/events.json, dist/calendar.ics and dist
     assert.ok(existsSync(path.join(ROOT, "dist", f)), `dist/${f} exists`);
   }
   for (const r of LOCKED_REGIONS) {
-    assert.ok(existsSync(path.join(ROOT, "dist", "calendars", `${r}.ics`)), `dist/calendars/${r}.ics exists`);
+    const calPath = path.join(ROOT, "dist", "calendars", `${r}.ics`);
+    assert.ok(existsSync(calPath), `dist/calendars/${r}.ics exists`);
+    const cal = readFileSync(calPath, "utf8");
+    assert.match(cal, /X-WR-CALNAME:.*Startup Events/);
+    assert.ok(
+      cal.includes("BEGIN:VEVENT") || cal.includes("BEGIN:VTIMEZONE"),
+      `dist/calendars/${r}.ics must contain at least one RFC 5545 component`,
+    );
+    for (const line of cal.split("\r\n")) {
+      assert.ok(new TextEncoder().encode(line).length <= 75, `regional ics line within 75 octets: ${r}`);
+    }
   }
   const doc = JSON.parse(readFileSync(path.join(ROOT, "dist", "events.json"), "utf8"));
   assert.equal(doc.mode, "offline");
@@ -673,4 +683,39 @@ test("venue-geo enrichment preserves geocoded region over city text and emits GE
   const regionalIcs = buildIcs([enriched], { now: new Date("2026-01-01T00:00:00Z"), calName: "Genome Basin Startup Events" });
   assert.match(regionalIcs, /X-WR-CALNAME:Genome Basin Startup Events/);
   assert.match(regionalIcs, /GEO:39\.72;-104\.88/);
+});
+
+test("dedup upgrades fallback region when duplicate carries verified geo placement", () => {
+  const merged = dedupe([
+    {
+      id: "cal:1",
+      title: "East Denver Bio Mixer",
+      start: "2026-11-10T17:00:00-07:00",
+      startUtc: "2026-11-11T00:00:00.000Z",
+      location: "East Denver Hub, 100 Example Ave, Denver, CO 80230",
+      region: "photon-mountain",
+      source_name: "Google Calendar",
+    },
+    {
+      id: "luma:1",
+      title: "East Denver Bio Mixer",
+      start: "2026-11-10T17:15:00-07:00",
+      startUtc: "2026-11-11T00:15:00.000Z",
+      location: "East Denver Hub, 100 Example Ave, Denver, CO 80230",
+      region: "genome-basin",
+      placement: "inside",
+      distance_km: 0,
+      address: "100 Example Ave, Denver, CO 80230",
+      lat: 39.72,
+      lon: -104.88,
+      geo_source: "https://example.com/venue",
+      source_name: "Luma",
+    },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].region, "genome-basin");
+  assert.equal(merged[0].placement, "inside");
+  assert.equal(merged[0].lat, 39.72);
+  assert.equal(merged[0].distance_km, 0);
+  assert.equal(merged[0].geo_source, "https://example.com/venue");
 });
