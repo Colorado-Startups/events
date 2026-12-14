@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { readFeed } from "./lib/ics-parser.mjs";
 import { relevanceOf } from "./lib/relevance.mjs";
 import { dedupe, regionOf } from "./lib/dedup.mjs";
-import { buildIcs } from "./lib/ics-builder.mjs";
+import { buildIcs, regionCalName } from "./lib/ics-builder.mjs";
 import { buildRss } from "./lib/rss-builder.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -24,6 +24,14 @@ const TIME_ZONE = "America/Denver";
 const WINDOW_DAYS = 90;
 // The offline build is byte-deterministic so CI diffs stay quiet.
 const OFFLINE_NOW = new Date("2026-01-01T00:00:00.000Z");
+export const LOCKED_REGIONS = [
+  "photon-mountain",
+  "space-peak",
+  "fusion-canyon",
+  "genome-basin",
+  "aero-plateau",
+  "therma-mesa",
+];
 
 // --------------------------------------------------------------------------
 // sources.yaml: a flat list of key-value maps, parsed without a dependency
@@ -59,6 +67,26 @@ function scalar(text) {
 // Event records
 
 let seq = 0;
+function geoFields(src) {
+  const out = {};
+  if (typeof src?.address === "string" && src.address.trim()) out.address = src.address.trim();
+  if (
+    typeof src?.lat === "number" &&
+    Number.isFinite(src.lat) &&
+    Math.abs(src.lat) <= 90 &&
+    typeof src?.lon === "number" &&
+    Number.isFinite(src.lon) &&
+    Math.abs(src.lon) <= 180
+  ) {
+    out.lat = src.lat;
+    out.lon = src.lon;
+  }
+  if (typeof src?.geo_source === "string" && src.geo_source.trim()) out.geo_source = src.geo_source.trim();
+  if (typeof src?.placement === "string" && src.placement.trim()) out.placement = src.placement.trim();
+  if (typeof src?.distance_km === "number" && Number.isFinite(src.distance_km)) out.distance_km = src.distance_km;
+  return out;
+}
+
 /** Shapes one occurrence of one feed series into an event record. */
 function recordFromOccurrence(source, feedSource, occurrence) {
   return {
@@ -76,6 +104,7 @@ function recordFromOccurrence(source, feedSource, occurrence) {
     source_name: feedSource.name,
     category: feedSource.default_category ?? "community",
     region: feedSource.region ?? "statewide",
+    ...geoFields(source),
   };
 }
 
@@ -97,7 +126,38 @@ function recordFromCommunity(event) {
     source_name: event.source_name ?? "community",
     category: event.category ?? "community",
     region: event.region ?? "statewide",
+    ...geoFields(event),
   };
+}
+
+function normVenueKey(text) {
+  return String(text ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+async function readVenueGeo(root = ROOT) {
+  try {
+    const raw = await readFile(path.join(root, "data", "venue-geo.json"), "utf8");
+    const parsed = JSON.parse(raw);
+    const out = new Map();
+    for (const [key, val] of Object.entries(parsed?.venues ?? {})) {
+      if (val && typeof val === "object") out.set(normVenueKey(key), val);
+    }
+    return out;
+  } catch (err) {
+    if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
+      return new Map();
+    }
+    throw err;
+  }
+}
+
+export function applyVenueGeo(event, venues) {
+  if (!event.location || event.placement === "inside" || event.placement === "surrounding") return event;
+  const hit = venues.get(normVenueKey(event.location));
+  if (!hit) return event;
+  const next = { ...event, ...geoFields(hit) };
+  if (typeof hit.region === "string" && hit.region.trim()) next.region = hit.region.trim();
+  return next;
 }
 
 // --------------------------------------------------------------------------
@@ -156,6 +216,7 @@ export async function aggregate({ offline = false, now = new Date() } = {}) {
   const sourcesText = await readFile(path.join(ROOT, "sources.yaml"), "utf8");
   const sources = parseSourcesYaml(sourcesText);
   const feedSources = sources.filter((s) => s.feed_url);
+  const venues = await readVenueGeo();
 
   const all = await readCommunity();
   const stats = { feedsRead: 0, feedsFailed: 0 };
@@ -180,13 +241,17 @@ export async function aggregate({ offline = false, now = new Date() } = {}) {
     }
   }
 
-  // A city named in the location fixes the region (the Colorado Startups
-  // definitions); the source's region is only the fallback.
-  for (const e of all) {
-    const inferred = regionOf(e.location);
-    if (inferred) e.region = inferred;
-  }
-  const events = dedupe(all.filter((e) => e.title && e.start));
+  // Apply verified venue coordinates and polygon placement when available;
+  // only fall back to city-string matching when placement is unset.
+  const enriched = all.map((raw) => {
+    const e = applyVenueGeo(raw, venues);
+    if (e.placement !== "inside" && e.placement !== "surrounding") {
+      const inferred = regionOf(e.location);
+      if (inferred) e.region = inferred;
+    }
+    return e;
+  });
+  const events = dedupe(enriched.filter((e) => e.title && e.start));
   const doc = {
     generatedAt: buildNow.toISOString(),
     mode: offline ? "offline" : "live",
@@ -201,15 +266,23 @@ async function main(argv) {
   const offline = argv.includes("--offline");
   const { doc, events, buildNow } = await aggregate({ offline });
   const dist = path.join(ROOT, "dist");
-  await mkdir(dist, { recursive: true });
+  const calDir = path.join(dist, "calendars");
+  await mkdir(calDir, { recursive: true });
   await writeFile(path.join(dist, "events.json"), `${JSON.stringify(doc, null, 2)}\n`);
   await writeFile(path.join(dist, "calendar.ics"), buildIcs(events, { now: buildNow }));
+  for (const regionId of LOCKED_REGIONS) {
+    const regional = events.filter((e) => e.region === regionId);
+    await writeFile(
+      path.join(calDir, `${regionId}.ics`),
+      buildIcs(regional, { now: buildNow, calName: regionCalName(regionId) }),
+    );
+  }
   await writeFile(path.join(dist, "feed.xml"), buildRss(events, { now: buildNow }));
   console.log(
     `aggregate: ${doc.mode}: ${doc.counts.events} events from ${doc.counts.sources} sources` +
       (offline ? "" : ` (${doc.counts.feedsRead} feeds read, ${doc.counts.feedsFailed} failed)`),
   );
-  console.log("aggregate: wrote dist/events.json, dist/calendar.ics, dist/feed.xml");
+  console.log("aggregate: wrote dist/events.json, dist/calendar.ics, dist/calendars/*.ics, dist/feed.xml");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

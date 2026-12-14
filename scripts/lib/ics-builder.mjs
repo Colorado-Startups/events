@@ -12,6 +12,19 @@
 const PRODID = "-//Colorado Startups//Eventus Calendar//EN";
 const CALNAME = "Colorado Startups Events";
 
+const REGION_CALNAME = {
+  "photon-mountain": "Photon Mountain Startup Events",
+  "space-peak": "Space Peak Startup Events",
+  "fusion-canyon": "Fusion Canyon Startup Events",
+  "genome-basin": "Genome Basin Startup Events",
+  "aero-plateau": "Aero Plateau Startup Events",
+  "therma-mesa": "Therma Mesa Startup Events",
+};
+
+export function regionCalName(regionId) {
+  return REGION_CALNAME[regionId] ?? CALNAME;
+}
+
 /** Escapes a TEXT value per RFC 5545 section 3.3.11. */
 export function escapeText(text) {
   return String(text ?? "")
@@ -104,6 +117,16 @@ function veventLines(event, now) {
   }
   lines.push(`SUMMARY:${escapeText(event.title)}`);
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
+  if (
+    typeof event.lat === "number" &&
+    Number.isFinite(event.lat) &&
+    Math.abs(event.lat) <= 90 &&
+    typeof event.lon === "number" &&
+    Number.isFinite(event.lon) &&
+    Math.abs(event.lon) <= 180
+  ) {
+    lines.push(`GEO:${event.lat};${event.lon}`);
+  }
   const url = validUrl(event.url);
   if (url) lines.push(`URL:${url}`);
   const description = descriptionOf(event);
@@ -123,12 +146,32 @@ function descriptionOf(event) {
   return bits.join("\n\n");
 }
 
+const DENVER_VTIMEZONE = [
+  "BEGIN:VTIMEZONE",
+  "TZID:America/Denver",
+  "BEGIN:DAYLIGHT",
+  "TZOFFSETFROM:-0700",
+  "TZOFFSETTO:-0600",
+  "TZNAME:MDT",
+  "DTSTART:19700308T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+  "END:DAYLIGHT",
+  "BEGIN:STANDARD",
+  "TZOFFSETFROM:-0600",
+  "TZOFFSETTO:-0700",
+  "TZNAME:MST",
+  "DTSTART:19701101T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
 /**
  * The calendar text for a list of events.
  * @param {object[]} events events with title, start, end, location, url
- * @param {{ now?: Date }} opts a fixed DTSTAMP for deterministic output
+ * @param {{ now?: Date, calName?: string }} opts a fixed DTSTAMP for deterministic output
  */
-export function buildIcs(events, { now = new Date() } = {}) {
+export function buildIcs(events, { now = new Date(), calName = CALNAME } = {}) {
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const head = [
     "BEGIN:VCALENDAR",
@@ -136,12 +179,14 @@ export function buildIcs(events, { now = new Date() } = {}) {
     `PRODID:${PRODID}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeText(CALNAME)}`,
+    `X-WR-CALNAME:${escapeText(calName)}`,
     "X-WR-TIMEZONE:America/Denver",
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
     "X-PUBLISHED-TTL:PT6H",
   ];
   const body = events.flatMap((e) => veventLines(e, stamp));
-  const lines = [...head, ...body, "END:VCALENDAR"];
+  // RFC 5545 section 3.4 requires at least one component inside VCALENDAR.
+  const components = body.length > 0 ? body : DENVER_VTIMEZONE;
+  const lines = [...head, ...components, "END:VCALENDAR"];
   return lines.map(foldLine).join("\r\n") + "\r\n";
 }
