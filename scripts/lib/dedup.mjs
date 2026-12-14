@@ -179,8 +179,13 @@ export function sameEvent(a, b) {
 
 /** Merges duplicate b into keeper a: fills gaps, keeps the richer text, records the extra source. */
 function mergeInto(a, b) {
-  for (const key of ["location", "url", "organizer", "category", "region", "description"]) {
+  for (const key of ["location", "url", "organizer", "category", "region", "description", "address", "geo_source", "placement"]) {
     if (!a[key] && b[key]) a[key] = b[key];
+  }
+  if ((a.lat === undefined || a.lon === undefined) && typeof b.lat === "number" && typeof b.lon === "number") {
+    a.lat = b.lat;
+    a.lon = b.lon;
+    if (b.distance_km !== undefined) a.distance_km = b.distance_km;
   }
   if ((b.description ?? "").length > (a.description ?? "").length) a.description = b.description;
   if (!a.inPerson && b.inPerson) a.inPerson = true;

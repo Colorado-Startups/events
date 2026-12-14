@@ -11,6 +11,7 @@ on:
     paths:
       - "sources.yaml"
       - "data/community-events.json"
+      - "data/venue-geo.json"
       - "scripts/**"
       - ".github/workflows/sync.yml"
   schedule:
@@ -55,7 +56,8 @@ jobs:
           printf '%s\n' \
             '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Colorado Startups Events Feed</title></head>' \
             '<body><h1>Colorado Startups Events Feed</h1><p>Public aggregated JSON, ICS, and RSS artifacts for <a href="https://coloradostartups.org/event-calendar/">coloradostartups.org/event-calendar/</a>.</p>' \
-            '<ul><li><a href="./events.json">events.json</a></li><li><a href="./calendar.ics">calendar.ics</a></li><li><a href="./feed.xml">feed.xml</a></li></ul></body></html>' \
+            '<ul><li><a href="./events.json">events.json</a></li><li><a href="./calendar.ics">calendar.ics</a></li><li><a href="./feed.xml">feed.xml</a></li>' \
+            '<li><a href="./calendars/photon-mountain.ics">calendars/photon-mountain.ics</a></li><li><a href="./calendars/genome-basin.ics">calendars/genome-basin.ics</a></li><li><a href="./calendars/aero-plateau.ics">calendars/aero-plateau.ics</a></li><li><a href="./calendars/space-peak.ics">calendars/space-peak.ics</a></li><li><a href="./calendars/fusion-canyon.ics">calendars/fusion-canyon.ics</a></li><li><a href="./calendars/therma-mesa.ics">calendars/therma-mesa.ics</a></li></ul></body></html>' \
             > dist/index.html
 
       - name: Upload the build

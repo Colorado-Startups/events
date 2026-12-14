@@ -16,7 +16,7 @@ import { buildIcs, escapeText, foldLine, utcStamp } from "./lib/ics-builder.mjs"
 import { buildRss, escapeXml, isExpired, endMsOf } from "./lib/rss-builder.mjs";
 import { validUrl } from "./lib/ics-builder.mjs";
 import { handle as mcpHandle, answerTool, negotiateProtocol } from "../mcp/stdio-server.mjs";
-import { parseSourcesYaml } from "./aggregate.mjs";
+import { parseSourcesYaml, applyVenueGeo, LOCKED_REGIONS } from "./aggregate.mjs";
 import { readFeed, parseCalendar, parseRrule, expandRrule, zonedToUtc } from "./lib/ics-parser.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -614,6 +614,9 @@ test("offline build: produces valid dist/events.json, dist/calendar.ics and dist
   for (const f of ["events.json", "calendar.ics", "feed.xml"]) {
     assert.ok(existsSync(path.join(ROOT, "dist", f)), `dist/${f} exists`);
   }
+  for (const r of LOCKED_REGIONS) {
+    assert.ok(existsSync(path.join(ROOT, "dist", "calendars", `${r}.ics`)), `dist/calendars/${r}.ics exists`);
+  }
   const doc = JSON.parse(readFileSync(path.join(ROOT, "dist", "events.json"), "utf8"));
   assert.equal(doc.mode, "offline");
   assert.ok(doc.counts.events >= 15, "at least 15 events in the offline build");
@@ -636,4 +639,38 @@ test("offline build: produces valid dist/events.json, dist/calendar.ics and dist
   for (const e of doc.events) {
     assert.ok(isRelevant(e, { trusted: true }), `${e.title} passes the filter`);
   }
+});
+
+test("venue-geo enrichment preserves geocoded region over city text and emits GEO property", () => {
+  const venues = new Map([
+    [
+      "east denver hub, 100 example ave, denver, co 80230",
+      {
+        address: "100 Example Ave, Denver, CO 80230",
+        lat: 39.72,
+        lon: -104.88,
+        geo_source: "https://example.com/venue",
+        region: "genome-basin",
+        placement: "inside",
+        distance_km: 0,
+      },
+    ],
+  ]);
+  const enriched = applyVenueGeo(
+    {
+      id: "geo-test",
+      title: "East Denver Bio Night",
+      start: "2026-11-10T17:00:00-07:00",
+      end: "2026-11-10T19:00:00-07:00",
+      location: "East Denver Hub, 100 Example Ave, Denver, CO 80230",
+      region: "photon-mountain",
+    },
+    venues,
+  );
+  assert.equal(enriched.region, "genome-basin");
+  assert.equal(enriched.placement, "inside");
+  assert.equal(enriched.lat, 39.72);
+  const regionalIcs = buildIcs([enriched], { now: new Date("2026-01-01T00:00:00Z"), calName: "Genome Basin Startup Events" });
+  assert.match(regionalIcs, /X-WR-CALNAME:Genome Basin Startup Events/);
+  assert.match(regionalIcs, /GEO:39\.72;-104\.88/);
 });

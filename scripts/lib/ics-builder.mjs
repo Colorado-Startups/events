@@ -12,6 +12,19 @@
 const PRODID = "-//Colorado Startups//Eventus Calendar//EN";
 const CALNAME = "Colorado Startups Events";
 
+const REGION_CALNAME = {
+  "photon-mountain": "Photon Mountain Startup Events",
+  "space-peak": "Space Peak Startup Events",
+  "fusion-canyon": "Fusion Canyon Startup Events",
+  "genome-basin": "Genome Basin Startup Events",
+  "aero-plateau": "Aero Plateau Startup Events",
+  "therma-mesa": "Therma Mesa Startup Events",
+};
+
+export function regionCalName(regionId) {
+  return REGION_CALNAME[regionId] ?? CALNAME;
+}
+
 /** Escapes a TEXT value per RFC 5545 section 3.3.11. */
 export function escapeText(text) {
   return String(text ?? "")
@@ -104,6 +117,9 @@ function veventLines(event, now) {
   }
   lines.push(`SUMMARY:${escapeText(event.title)}`);
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
+  if (typeof event.lat === "number" && Number.isFinite(event.lat) && typeof event.lon === "number" && Number.isFinite(event.lon)) {
+    lines.push(`GEO:${event.lat};${event.lon}`);
+  }
   const url = validUrl(event.url);
   if (url) lines.push(`URL:${url}`);
   const description = descriptionOf(event);
@@ -128,7 +144,7 @@ function descriptionOf(event) {
  * @param {object[]} events events with title, start, end, location, url
  * @param {{ now?: Date }} opts a fixed DTSTAMP for deterministic output
  */
-export function buildIcs(events, { now = new Date() } = {}) {
+export function buildIcs(events, { now = new Date(), calName = CALNAME } = {}) {
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const head = [
     "BEGIN:VCALENDAR",
@@ -136,7 +152,7 @@ export function buildIcs(events, { now = new Date() } = {}) {
     `PRODID:${PRODID}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeText(CALNAME)}`,
+    `X-WR-CALNAME:${escapeText(calName)}`,
     "X-WR-TIMEZONE:America/Denver",
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
     "X-PUBLISHED-TTL:PT6H",
