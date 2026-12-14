@@ -33,7 +33,6 @@
       "lat": 39.500816,
       "lon": -106.153659,
       "geo_source": "https://www.coppercolorado.com/",
-      "region": "elsewhere",
       "placement": "elsewhere",
       "distance_km": 83.5
     },
@@ -123,7 +122,6 @@
       "lat": 39.639416,
       "lon": -106.369061,
       "geo_source": "https://www.vail.com/",
-      "region": "elsewhere",
       "placement": "elsewhere",
       "distance_km": 97.8
     },

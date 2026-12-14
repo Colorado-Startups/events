@@ -250,6 +250,44 @@ test("regions: offline build labels Denver split and Golden events via venue-geo
   assert.equal(golden?.region, "photon-mountain", `${golden?.title} in Golden is photon-mountain`);
   const springs = doc.events.find((e) => /colorado springs/i.test(e.location ?? ""));
   assert.equal(springs?.region, "space-peak", `${springs?.title} in Colorado Springs is space-peak`);
+  const rino = doc.events.find((e) => /3000 lawrence/i.test(e.location ?? ""));
+  const du = doc.events.find((e) => /university of denver/i.test(e.location ?? ""));
+  assert.equal(rino?.region, "genome-basin");
+  assert.equal(du?.region, "genome-basin");
+
+  const validRegions = new Set([...LOCKED_REGIONS, "statewide"]);
+  const venueGeo = JSON.parse(readFileSync(path.join(ROOT, "data", "venue-geo.json"), "utf8"));
+  const venueMap = new Map(Object.entries(venueGeo.venues));
+  for (const [k, v] of venueMap.entries()) {
+    if (v && typeof v === "object" && "region" in v && v.region !== undefined) {
+      assert.ok(validRegions.has(String(v.region)), `venue-geo ${k} has invalid region ${v.region}`);
+    }
+  }
+  const englewood = applyVenueGeo(
+    {
+      id: "guild-test",
+      title: "Guild Meetup",
+      start: "2026-11-10T17:00:00-07:00",
+      location: "The Guild, 3435 S Inca St Apt C, Englewood, CO 80110, USA",
+      region: "statewide",
+    },
+    venueMap,
+  );
+  assert.equal(englewood.region, "genome-basin");
+  assert.equal(englewood.placement, "inside");
+
+  const outside = applyVenueGeo(
+    {
+      id: "ski-test",
+      title: "Ski Day",
+      start: "2027-01-15T08:00:00-07:00",
+      location: "Copper Mountain, CO 80443, USA",
+      region: "statewide",
+    },
+    venueMap,
+  );
+  assert.equal(outside.region, "statewide");
+  assert.equal(outside.placement, "elsewhere");
 });
 
 // --------------------------------------------------------------------------
