@@ -1,4 +1,140 @@
 {
   "description": "Verified Colorado venue street addresses, coordinates, and canonical region polygon placement used to enrich live ICS feeds.",
-  "venues": {}
+  "venues": {
+    "1023 walnut st, boulder, co 80302, usa": {
+      "address": "1023 Walnut St, Boulder, Colorado 80302",
+      "lat": 40.016483,
+      "lon": -105.281831,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.2
+    },
+    "1515 walnut st #200, boulder, co 80302, usa": {
+      "address": "1515 Walnut St #200, Boulder, Colorado 80302",
+      "lat": 40.017792,
+      "lon": -105.275471,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "beck venture center, 1700 washington ave, golden, co 80401, usa": {
+      "address": "1700 Washington Ave, Golden, Colorado 80401",
+      "lat": 39.751211,
+      "lon": -105.217555,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "copper mountain, co 80443, usa": {
+      "address": "209 Ten Mile Circle, Copper Mountain, Colorado 80443",
+      "lat": 39.500816,
+      "lon": -106.153659,
+      "geo_source": "https://www.coppercolorado.com/",
+      "region": "elsewhere",
+      "placement": "elsewhere",
+      "distance_km": 83.5
+    },
+    "eldora mountain, 2861 eldora ski rd, nederland, co 80466, usa": {
+      "address": "2861 Eldora Ski Rd, Nederland, Colorado 80466",
+      "lat": 39.935986,
+      "lon": -105.581391,
+      "geo_source": "https://nominatim.openstreetmap.org/",
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 27.2
+    },
+    "enterprise coworking rino, 3000 lawrence st, denver, co 80205, usa": {
+      "address": "3000 Lawrence St, Denver, Colorado 80205",
+      "lat": 39.761613,
+      "lon": -104.979525,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "exponential impact, 3650 n nevada ave, colorado springs, co 80907, usa": {
+      "address": "3650 N Nevada Ave, Colorado Springs, Colorado 80907",
+      "lat": 38.883674,
+      "lon": -104.818977,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "space-peak",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "founder central by sweater, 2000 central ave #100, boulder, co 80301, usa": {
+      "address": "2000 Central Ave #100, Boulder, Colorado 80301",
+      "lat": 40.020162,
+      "lon": -105.218883,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 3.4
+    },
+    "id345, 3960 high st, denver, co 80205, usa": {
+      "address": "3960 High St, Denver, Colorado 80205",
+      "lat": 39.772276,
+      "lon": -104.964629,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "junkyard social club, 2525 frontier ave suite a, boulder, co 80301, usa": {
+      "address": "2525 Frontier Ave Suite A, Boulder, Colorado 80301",
+      "lat": 40.023614,
+      "lon": -105.247521,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.9
+    },
+    "morris & mae food hall, 18475 w colfax ave suite 132, golden, co 80401, usa": {
+      "address": "18475 W Colfax Ave Suite 132, Golden, Colorado 80401",
+      "lat": 39.721473,
+      "lon": -105.197631,
+      "geo_source": "https://nominatim.openstreetmap.org/",
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 0.4
+    },
+    "the guild, 3435 s inca st apt c, englewood, co 80110, usa": {
+      "address": "3435 S Inca St Apt C, Englewood, Colorado 80110",
+      "lat": 39.654659,
+      "lon": -104.998106,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "university of denver, denver, co": {
+      "address": "2040 S Race St, Denver, Colorado 80210",
+      "lat": 39.679885,
+      "lon": -104.96399,
+      "geo_source": "https://www.startupschoolconference.com/",
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "vail, co 81657, usa": {
+      "address": "458 Vail Valley Dr, Vail, Colorado 81657",
+      "lat": 39.639416,
+      "lon": -106.369061,
+      "geo_source": "https://www.vail.com/",
+      "region": "elsewhere",
+      "placement": "elsewhere",
+      "distance_km": 97.8
+    },
+    "wild provisions by 4 noses brewing company, 2209 central ave, boulder, co 80301, usa": {
+      "address": "2209 Central Ave, Boulder, Colorado 80301",
+      "lat": 40.024634,
+      "lon": -105.218513,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "surrounding",
+      "distance_km": 3.4
+    }
+  }
 }

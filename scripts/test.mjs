@@ -242,11 +242,11 @@ test("regions: the locked Colorado Startups definitions map places to regions", 
   assert.equal(regionOf("online"), "", "no mapped place means no inference");
 });
 
-test("regions: offline build labels Denver and Golden events photon-mountain", () => {
+test("regions: offline build labels Denver split and Golden events via venue-geo polygons", () => {
   const doc = JSON.parse(readFileSync(path.join(ROOT, "dist", "events.json"), "utf8"));
   const denver = doc.events.find((e) => /denver/i.test(e.location ?? ""));
   const golden = doc.events.find((e) => /golden/i.test(e.location ?? ""));
-  assert.equal(denver?.region, "photon-mountain", `${denver?.title} in Denver is photon-mountain`);
+  assert.equal(denver?.region, "genome-basin", `${denver?.title} in East Denver is genome-basin`);
   assert.equal(golden?.region, "photon-mountain", `${golden?.title} in Golden is photon-mountain`);
   const springs = doc.events.find((e) => /colorado springs/i.test(e.location ?? ""));
   assert.equal(springs?.region, "space-peak", `${springs?.title} in Colorado Springs is space-peak`);
