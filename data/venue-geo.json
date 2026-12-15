@@ -36,6 +36,15 @@
       "placement": "elsewhere",
       "distance_km": 83.5
     },
+    "doubletree by hilton hotel, cheyenne mountain, 1775 e cheyenne mountain blvd, colorado springs, colorado, 80906, united states": {
+      "address": "1775 E Cheyenne Mountain Blvd, Colorado Springs, Colorado 80906",
+      "lat": 38.794224,
+      "lon": -104.800946,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "space-peak",
+      "placement": "surrounding",
+      "distance_km": 0.4
+    },
     "eldora mountain, 2861 eldora ski rd, nederland, co 80466, usa": {
       "address": "2861 Eldora Ski Rd, Nederland, Colorado 80466",
       "lat": 39.935986,
@@ -90,6 +99,15 @@
       "placement": "surrounding",
       "distance_km": 0.9
     },
+    "marriott denver south, 10345 park meadows drive, lone tree, colorado, 80124, united states": {
+      "address": "10345 Park Meadows Dr, Lone Tree, Colorado 80124",
+      "lat": 39.541206,
+      "lon": -104.871187,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "aero-plateau",
+      "placement": "surrounding",
+      "distance_km": 1.6
+    },
     "morris & mae food hall, 18475 w colfax ave suite 132, golden, co 80401, usa": {
       "address": "18475 W Colfax Ave Suite 132, Golden, Colorado 80401",
       "lat": 39.721473,
@@ -98,6 +116,33 @@
       "region": "photon-mountain",
       "placement": "surrounding",
       "distance_km": 0.4
+    },
+    "taft, 675 15th street, suite 2300, denver, colorado, 80202, united states": {
+      "address": "675 15th St, Suite 2300, Denver, Colorado 80202",
+      "lat": 39.744105,
+      "lon": -104.993114,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "photon-mountain",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "tarra work, 935 albion street, denver, 80220": {
+      "address": "935 Albion St, Denver, Colorado 80220",
+      "lat": 39.731382,
+      "lon": -104.939599,
+      "geo_source": "https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_CITY_LOC_ADDRESSPUBLIC_P/FeatureServer/31",
+      "region": "genome-basin",
+      "placement": "inside",
+      "distance_km": 0
+    },
+    "the broadmoor, 1 lake avenue, colorado springs, co 80906, united states": {
+      "address": "1 Lake Ave, Colorado Springs, Colorado 80906",
+      "lat": 38.791728,
+      "lon": -104.847028,
+      "geo_source": "https://geocoding.geo.census.gov/",
+      "region": "space-peak",
+      "placement": "surrounding",
+      "distance_km": 3.1
     },
     "the guild, 3435 s inca st apt c, englewood, co 80110, usa": {
       "address": "3435 S Inca St Apt C, Englewood, Colorado 80110",
