@@ -128,9 +128,9 @@
     },
     "tarra work, 935 albion street, denver, 80220": {
       "address": "935 Albion St, Denver, Colorado 80220",
-      "lat": 39.730971,
-      "lon": -104.939978,
-      "geo_source": "https://tarra.co/",
+      "lat": 39.731382,
+      "lon": -104.939599,
+      "geo_source": "https://services1.arcgis.com/zdB7qR0BtYrg0Xpl/arcgis/rest/services/ODC_CITY_LOC_ADDRESSPUBLIC_P/FeatureServer/31",
       "region": "genome-basin",
       "placement": "inside",
       "distance_km": 0
