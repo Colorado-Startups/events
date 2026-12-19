@@ -59,7 +59,8 @@ body:
         - fusion-canyon (Fort Collins, Loveland, Windsor)
         - "genome-basin (Aurora: Fitzsimons / CU Anschutz)"
         - aero-plateau (Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor)
-        - therma-mesa (Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado)
+        - therma-caldera (Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado)
+        - helios-mesa (Grand Junction, Fruita, Palisade, Western Slope)
         - statewide
     validations:
       required: true

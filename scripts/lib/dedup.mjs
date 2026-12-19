@@ -79,7 +79,8 @@ const REGION_CITIES = {
   "fusion-canyon": ["fort collins", "loveland", "windsor"],
   "genome-basin": ["aurora"],
   "aero-plateau": ["centennial", "englewood", "lone tree"],
-  "therma-mesa": ["durango", "cortez", "pagosa springs", "telluride"],
+  "therma-caldera": ["durango", "cortez", "pagosa springs", "telluride"],
+  "helios-mesa": ["grand junction", "fruita", "palisade"],
 };
 
 // Specific campuses, airports and regional phrases win before city names:
@@ -87,7 +88,8 @@ const REGION_CITIES = {
 const REGION_PLACES = [
   ["genome-basin", ["fitzsimons", "anschutz"]],
   ["aero-plateau", ["aurora airport", "denver international airport", "dia"]],
-  ["therma-mesa", ["southwest colorado"]],
+  ["therma-caldera", ["southwest colorado"]],
+  ["helios-mesa", ["grand valley"]],
 ];
 
 function mentionsPlace(text, place) {
