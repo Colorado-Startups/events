@@ -89,7 +89,7 @@ const REGION_PLACES = [
   ["genome-basin", ["fitzsimons", "anschutz"]],
   ["aero-plateau", ["aurora airport", "denver international airport", "dia"]],
   ["therma-caldera", ["southwest colorado"]],
-  ["helios-mesa", ["grand valley"]],
+  ["helios-mesa", ["grand valley", "western slope"]],
 ];
 
 function mentionsPlace(text, place) {
