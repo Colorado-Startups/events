@@ -18,7 +18,8 @@ const REGION_CALNAME = {
   "fusion-canyon": "Fusion Canyon Startup Events",
   "genome-basin": "Genome Basin Startup Events",
   "aero-plateau": "Aero Plateau Startup Events",
-  "therma-mesa": "Therma Mesa Startup Events",
+  "therma-caldera": "Therma Caldera Startup Events",
+  "helios-mesa": "Helios Mesa Startup Events",
 };
 
 export function regionCalName(regionId) {

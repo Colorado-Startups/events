@@ -237,7 +237,7 @@ test("regions: the locked Colorado Startups definitions map places to regions", 
     assert.equal(regionOf(place), "aero-plateau", `${place} is aero-plateau`);
   }
   for (const place of ["Durango, CO", "Cortez, CO", "Pagosa Springs, CO", "Telluride, CO", "Southwest Colorado"]) {
-    assert.equal(regionOf(place), "therma-mesa", `${place} is therma-mesa`);
+    assert.equal(regionOf(place), "therma-caldera", `${place} is therma-caldera`);
   }
   assert.equal(regionOf("online"), "", "no mapped place means no inference");
 });
@@ -532,7 +532,7 @@ test("sources: the registry parses and meets its contract", () => {
     assert.ok(s.name, `${s.id} has a name`);
     assert.ok(["ics", "luma", "meetup", "eventbrite", "web"].includes(s.kind), `${s.id} kind is valid`);
     assert.match(s.url, /^https:\/\//, `${s.id} url is https`);
-    assert.ok(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-mesa", "statewide"].includes(s.region), `${s.id} region is valid`);
+    assert.ok(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa", "statewide"].includes(s.region), `${s.id} region is valid`);
     assert.equal(typeof s.trusted_startup_org, "boolean", `${s.id} trusted_startup_org is boolean`);
     assert.ok(s.default_category, `${s.id} has a default_category`);
   }
@@ -571,7 +571,8 @@ test("mcp: tools/list offers exactly the five documented tools and seven regions
     "fusion-canyon",
     "genome-basin",
     "aero-plateau",
-    "therma-mesa",
+    "therma-caldera",
+    "helios-mesa",
     "statewide",
   ]);
   assert.match(regionTool.inputSchema.properties.region.description, /Aurora \(Fitzsimons \/ CU Anschutz\)/);

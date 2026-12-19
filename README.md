@@ -143,7 +143,8 @@ In `settings.json` under `mcpServers`:
 | Fusion Canyon | `fusion-canyon` | `fusioncanyon.co` | Fort Collins, Loveland, Windsor |
 | Genome Basin | `genome-basin` | `genomebasin.co` | Aurora (Fitzsimons / CU Anschutz) |
 | Aero Plateau | `aero-plateau` | `aeroplateau.co` | Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor |
-| Therma Mesa | `therma-mesa` | `thermamesa.co` | Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado |
+| Therma Caldera | `therma-caldera` | `thermacaldera.co` | Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado |
+| Helios Mesa | `helios-mesa` | `heliosmesa.co` | Grand Junction, Fruita, Palisade, Western Slope |
 | Statewide | `statewide` | [coloradostartups.org](https://coloradostartups.org/) | Online and statewide events across Colorado |
 
 ## Why not a generic city feed

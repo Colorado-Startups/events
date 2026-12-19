@@ -6,7 +6,8 @@
 #   fusion-canyon    fusioncanyon.co    Fort Collins, Loveland, Windsor
 #   genome-basin     genomebasin.co     Aurora (Fitzsimons / CU Anschutz)
 #   aero-plateau     aeroplateau.co     Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor
-#   therma-mesa      thermamesa.co      Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado
+#   therma-caldera   thermacaldera.co   Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado
+#   helios-mesa      heliosmesa.co      Grand Junction, Fruita, Palisade, Western Slope
 #   statewide        online and statewide events across Colorado
 #
 # kind: how the pipeline reads the source.
@@ -224,7 +225,7 @@
   name: SCAPE Southwest Colorado Accelerator
   kind: web
   url: https://www.goscape.org/events
-  region: therma-mesa
+  region: therma-caldera
   trusted_startup_org: true
   default_category: accelerator
 
@@ -232,7 +233,7 @@
   name: Durango Chamber of Commerce
   kind: web
   url: https://durangobusiness.org/
-  region: therma-mesa
+  region: therma-caldera
   trusted_startup_org: true
   default_category: community
 
@@ -240,7 +241,7 @@
   name: Durango Space
   kind: web
   url: https://www.durangospace.com/
-  region: therma-mesa
+  region: therma-caldera
   trusted_startup_org: true
   default_category: community
 
@@ -248,6 +249,6 @@
   name: Fort Lewis College Katz School of Business
   kind: web
   url: https://www.fortlewis.edu/academics/schools-departments/katz-school-of-business/katz-school-of-business-home
-  region: therma-mesa
+  region: therma-caldera
   trusted_startup_org: true
   default_category: university

@@ -30,7 +30,8 @@ export const LOCKED_REGIONS = [
   "fusion-canyon",
   "genome-basin",
   "aero-plateau",
-  "therma-mesa",
+  "therma-caldera",
+  "helios-mesa",
 ];
 
 // --------------------------------------------------------------------------

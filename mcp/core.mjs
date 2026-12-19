@@ -34,7 +34,8 @@ export const REGIONS = {
   "fusion-canyon": "Fort Collins, Loveland, Windsor",
   "genome-basin": "Aurora (Fitzsimons / CU Anschutz)",
   "aero-plateau": "Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor",
-  "therma-mesa": "Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado",
+  "therma-caldera": "Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado",
+  "helios-mesa": "Grand Junction, Fruita, Palisade, Western Slope",
   statewide: "online and statewide events across Colorado",
 };
 
@@ -58,7 +59,7 @@ export const TOOLS = [
   },
   {
     name: "events_by_region",
-    description: "Colorado startup events in one locked region: photon-mountain, space-peak, fusion-canyon, genome-basin, aero-plateau, therma-mesa or statewide.",
+    description: "Colorado startup events in one locked region: photon-mountain, space-peak, fusion-canyon, genome-basin, aero-plateau, therma-caldera, helios-mesa or statewide.",
     inputSchema: {
       type: "object",
       properties: {

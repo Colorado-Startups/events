@@ -45,11 +45,16 @@ geography:
       domain: aeroplateau.co
       cities: [centennial, englewood, lone tree]
       places: [aurora airport, denver international airport, dia]
-    - slug: therma-mesa
-      label: Therma Mesa
-      domain: thermamesa.co
+    - slug: therma-caldera
+      label: Therma Caldera
+      domain: thermacaldera.co
       cities: [durango, cortez, pagosa springs, telluride]
       places: [southwest colorado]
+    - slug: helios-mesa
+      label: Helios Mesa
+      domain: heliosmesa.co
+      cities: [grand junction, fruita, palisade]
+      places: [grand valley, western slope]
     - slug: statewide
       label: Statewide
       domain: coloradostartups.org
