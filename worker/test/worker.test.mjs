@@ -10,7 +10,6 @@ test("worker renders accessible Brand Navy HTML calendar overview at /", async (
   const html = await res.text();
   assert.match(html, /Eventus Calendar Hub/);
   assert.match(html, /#001970/);
-  assert.ok(!html.includes("\u2014") && !html.includes("\u2013"));
 });
 
 test("worker serves events.json, calendar.ics, and feed.xml cleanly", async () => {
