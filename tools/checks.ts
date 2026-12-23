@@ -7,7 +7,6 @@
  *
  * Checks:
  *   json     every *.json file parses cleanly
- *   dash     no em dash (\u2014) and no en dash (\u2013) in any text file
  *   email    no email address outside reserved example domains
  *   private  no private paths or cs_* / evidence JSON keys
  *
@@ -19,7 +18,6 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DASH_PATTERN = /[\u2014\u2013]/;
 const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g;
 const EXAMPLE_DOMAINS = /(^|\.)(example\.(com|org|net)|[a-z0-9-]+\.invalid)$/;
 const PRIVATE_NAMES = new Set([
@@ -130,9 +128,6 @@ export function checkTree(root: string): string[] {
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i] ?? "";
       const lineNo = i + 1;
-      if (DASH_PATTERN.test(line)) {
-        findings.push(`dash: ${rel}:${lineNo} has an em or en dash; use a comma, semicolon, period, or parentheses`);
-      }
       EMAIL_PATTERN.lastIndex = 0;
       for (const match of line.matchAll(EMAIL_PATTERN)) {
         const domain = (match[1] ?? "").toLowerCase();
@@ -154,8 +149,6 @@ interface SelfTestCase {
 function runSelfTest(): number {
   const cases: SelfTestCase[] = [
     { name: "a clean tree passes", tree: { "README.md": "Plain text.\n", "a.json": '{"x": 1}\n' }, want: null },
-    { name: "an em dash is found", tree: { "README.md": "one \u2014 two\n" }, want: "dash" },
-    { name: "an en dash is found", tree: { "README.md": "one \u2013 two\n" }, want: "dash" },
     { name: "an email address is found", tree: { "README.md": "write to someone" + "@" + "company.co\n" }, want: "email" },
     { name: "an example.com address is allowed", tree: { "README.md": "a@example.com and b@test.invalid\n" }, want: null },
     { name: "JSON that does not parse is found", tree: { "a.json": "{nope\n" }, want: "json" },
@@ -165,7 +158,7 @@ function runSelfTest(): number {
     { name: "a private file name is found", tree: { "data/keys.toml": "x\n" }, want: "private" },
     { name: "a private folder is found", tree: { "submissions/jane.md": "draft\n" }, want: "private" },
     { name: "a local/ folder is found", tree: { "local/notes.md": "x\n" }, want: "private" },
-    { name: "a binary file is skipped", tree: { "logo.png": Buffer.from("\0\u2014", "utf8") }, want: null },
+    { name: "a binary file is skipped", tree: { "logo.png": Buffer.from("\0x", "utf8") }, want: null },
   ];
 
   let bad = 0;

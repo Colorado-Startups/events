@@ -39,7 +39,7 @@ The calendar refreshes itself every 6 hours (`REFRESH-INTERVAL:PT6H`).
 
 ## Connect Eventus to your AI app
 
-**MCP endpoint:** `https://coloradostartups.org/mcp/eventus` (streamable HTTP, read-only, no login)
+**MCP endpoint:** `https://coloradostartups.org/mcp/eventus` (remote, read-only, no login)
 
 ### Claude Desktop and Claude Code
 
@@ -89,7 +89,7 @@ In `settings.json` under `context_servers`:
 
 ### Goose Desktop
 
-Add an extension of type **Streamable HTTP** with endpoint `https://coloradostartups.org/mcp/eventus`. No authentication.
+Add an extension of type **remote** with endpoint `https://coloradostartups.org/mcp/eventus`. No authentication.
 
 ### Copilot in VS Code
 
