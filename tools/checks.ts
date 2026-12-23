@@ -3,7 +3,7 @@
  * tools/checks.ts: strict TypeScript repository hygiene gate (replaces Python tools/checks.py).
  *
  *   node tools/checks.ts              check tracked and untracked-unignored files
- *   node tools/checks.ts --self-test  run 13 seeded pass/fail/skip verification cases
+ *   node tools/checks.ts --self-test  run 11 seeded pass/fail/skip verification cases
  *
  * Checks:
  *   json     every *.json file parses cleanly
@@ -158,7 +158,7 @@ function runSelfTest(): number {
     { name: "a private file name is found", tree: { "data/keys.toml": "x\n" }, want: "private" },
     { name: "a private folder is found", tree: { "submissions/jane.md": "draft\n" }, want: "private" },
     { name: "a local/ folder is found", tree: { "local/notes.md": "x\n" }, want: "private" },
-    { name: "a binary file is skipped", tree: { "logo.png": Buffer.from("\0x", "utf8") }, want: null },
+    { name: "a binary file is skipped", tree: { "logo.png": Buffer.from("\0a" + "@" + "company.co", "utf8") }, want: null },
   ];
 
   let bad = 0;
