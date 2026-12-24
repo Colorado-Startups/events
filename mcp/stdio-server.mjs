@@ -8,7 +8,7 @@
 // lives at https://coloradostartups.org/mcp/eventus; this local copy exists
 // for offline use and for testing.
 //
-// Eventus is an AI agent run by Colorado Startups. Read-only: it lists
+// Eventus is an AI-powered Hero Agent run by Colorado Startups. Read-only: it lists
 // events, it never registers, emails or writes anything.
 
 import { createInterface } from "node:readline";
@@ -67,7 +67,7 @@ function handle(message) {
         capabilities: { tools: {} },
         serverInfo: SERVER_INFO,
         instructions:
-          "Eventus is an AI agent run by Colorado Startups. Read-only Colorado startup events from public feeds.",
+          "Eventus is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data.",
       });
     case "notifications/initialized":
     case "initialized":

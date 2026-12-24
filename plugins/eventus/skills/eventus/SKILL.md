@@ -5,7 +5,7 @@ description: Colorado startup events lookup. Use when the user asks about startu
 
 # Eventus: Colorado startup events
 
-> **Disclosure: Eventus is an AI agent run by Colorado Startups.** It is not
+> **Disclosure: Eventus is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data.** It is not
 > a human community manager. It reads public event feeds, never takes
 > registrations, never messages attendees and never sells data.
 

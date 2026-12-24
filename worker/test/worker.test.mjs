@@ -90,6 +90,7 @@ test("worker rejects non-object JSON-RPC, strips unsafe HTML hrefs, and runs sch
 
   const html = await (await app.fetch(new Request("https://events.example.com/"))).text();
   assert.ok(!html.includes("javascript:alert(1)"));
+  assert.match(html, /Eventus is a Hero Agent run by Colorado Startups\. It is read-only, powered by AI/);
 
   const badRpc = await app.fetch(
     new Request("https://events.example.com/mcp", {

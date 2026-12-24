@@ -14,7 +14,7 @@ flowchart LR
   I --> L["8 AI desktop apps"]
 ```
 
-> **Calendriel (with the `/mcp/eventus` compatibility alias) is an AI agent run by Colorado Startups.** It reads public feeds. It never registers you, emails you or sells data.
+> **Calendriel is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify event dates, times, locations, and organizer links before attending.** **Eventus** (the `/mcp/eventus` compatibility alias) is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data ([`Colorado-Startups/brand@v5.10.0`](https://github.com/Colorado-Startups/brand/releases/tag/v5.10.0), Decision 147). It never registers you, emails you or sells data.
 
 | KPI | Value |
 | --- | --- |

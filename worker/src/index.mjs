@@ -9,12 +9,12 @@ import { answerTool, ICS_URL, negotiateProtocol, TOOLS } from "../../mcp/core.mj
 
 const WORKER_SERVER_INFO = {
   name: "eventus",
-  version: "1.0.0",
+  version: "1.0.2",
   title: "Eventus by Colorado Startups",
 };
 
 const WORKER_INSTRUCTIONS =
-  "Eventus is an AI agent run by Colorado Startups. Read-only Colorado startup events from public feeds.";
+  "Eventus is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data.";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.4rem;bo
 <body>
 <main>
 <h1>Eventus Calendar Hub</h1>
-<p>Eventus is an AI agent run by Colorado Startups. Open-source calendar aggregator and keyless MCP server on Cloudflare Free Edge.</p>
+<p>Eventus is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data.</p>
 <div class="kpis">
   <div class="kpi"><strong>${events.length}</strong> events indexed</div>
   <div class="kpi"><strong>${bundle.counts?.sources ?? 0}</strong> public sources</div>
