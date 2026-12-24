@@ -16,7 +16,7 @@ const TIME_ZONE = "America/Denver";
 const CHANNEL_TITLE = "Colorado Startups Events";
 const CHANNEL_LINK = "https://coloradostartups.org/event-calendar/";
 const CHANNEL_DESCRIPTION =
-  "Colorado startup, founder and tech events, aggregated and deduplicated by Eventus, an AI agent run by Colorado Startups.";
+  "Colorado startup, founder and tech events, aggregated and deduplicated by Eventus, an AI-powered Hero Agent run by Colorado Startups.";
 
 /** Escapes the five XML entities. */
 export function escapeXml(text) {

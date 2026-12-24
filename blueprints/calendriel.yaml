@@ -1,7 +1,7 @@
 schema: colorado-startups.calendriel/v1
 name: Startups and Investors in Colorado
 slug: calendriel
-disclosure: Calendriel is an open-source AI agent run by Colorado Startups. It reads public feeds and never registers people for events.
+disclosure: Calendriel is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify event dates, times, locations, and organizer links before attending.
 upstream_engine: Colorado-Startups/calendriel
 upstream_companion_lock: product.lock
 

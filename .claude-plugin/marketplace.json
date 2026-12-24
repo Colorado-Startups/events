@@ -4,8 +4,8 @@
     "name": "Colorado Startups"
   },
   "metadata": {
-    "description": "Colorado startup events for AI desktop apps, powered by Eventus, an AI agent run by Colorado Startups.",
-    "version": "1.0.0"
+    "description": "Colorado startup events for AI desktop apps, powered by Eventus, an AI-powered Hero Agent run by Colorado Startups.",
+    "version": "1.0.2"
   },
   "plugins": [
     {

@@ -555,9 +555,9 @@ test("mcp: initialize negotiates a supported protocol version", () => {
   assert.equal(negotiateProtocol("bogus"), "2025-11-25");
 });
 
-test("mcp: initialize discloses Eventus as an AI agent", () => {
+test("mcp: initialize discloses Eventus as an AI-powered Hero Agent", () => {
   const res = JSON.parse(mcpHandle(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })));
-  assert.match(res.result.instructions, /AI agent run by Colorado Startups/);
+  assert.match(res.result.instructions, /Eventus is a Hero Agent run by Colorado Startups\. It is read-only, powered by AI/);
 });
 
 test("mcp: tools/list offers exactly the five documented tools and seven regions", () => {

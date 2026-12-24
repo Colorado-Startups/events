@@ -1,7 +1,7 @@
 {
   "name": "eventus",
-  "version": "1.0.0",
-  "description": "Read-only Colorado startup events. Eventus is an AI agent run by Colorado Startups.",
+  "version": "1.0.2",
+  "description": "Eventus is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data.",
   "author": {
     "name": "Colorado Startups"
   },
