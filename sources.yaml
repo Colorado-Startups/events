@@ -252,3 +252,67 @@
   region: therma-caldera
   trusted_startup_org: true
   default_category: university
+
+- id: founded-in-foco
+  name: Founded in FoCo
+  kind: web
+  url: https://foundedinfoco.com/
+  region: fusion-canyon
+  trusted_startup_org: true
+  default_category: festival
+
+- id: west-slope-startup-week
+  name: West Slope Startup Week
+  kind: web
+  url: https://westslopestartupweek.com/
+  region: helios-mesa
+  trusted_startup_org: true
+  default_category: festival
+
+- id: ethdenver-rendezvous
+  name: ETHDenver and Rendezvous
+  kind: web
+  url: https://rendezvousweek.com/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: festival
+
+- id: house-of-genius
+  name: House of Genius
+  kind: web
+  url: https://houseofgenius.org/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: pitch
+
+- id: tedx-boulder
+  name: TEDxBoulder
+  kind: web
+  url: https://tedxboulder.com/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: community
+
+- id: cu-new-venture-challenge
+  name: CU Boulder New Venture Challenge
+  kind: web
+  url: https://www.colorado.edu/nvc/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: pitch
+
+- id: rockies-venture-club
+  name: Rockies Venture Club
+  kind: web
+  url: https://www.rockiesventureclub.org/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: pitch
+
+- id: techstars-startup-weekend-colorado
+  name: Techstars Startup Weekend Colorado
+  kind: web
+  url: https://www.techstars.com/communities/startup-weekend
+  region: statewide
+  trusted_startup_org: true
+  default_category: hackathon

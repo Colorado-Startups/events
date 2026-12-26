@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   ENG["Colorado-Startups/calendriel<br/>product.lock + bump.yml"] -->|"Customer #1 Config"| BP["blueprints/calendriel.yaml<br/>6 Locked Regions + Statewide"]
-  A["28 public feeds<br/>Luma, Meetup, ICS, web"] --> B["aggregate.mjs<br/>every 6 hours"]
+  A["36 public feeds<br/>Luma, Meetup, ICS, web"] --> B["aggregate.mjs<br/>every 6 hours"]
   C["data/community-events.json<br/>curated seed"] --> B
   B --> D["relevance filter<br/>Colorado + startup only"]
   D --> E["dedup<br/>same event, many sources"]
@@ -19,7 +19,7 @@ flowchart LR
 | KPI | Value |
 | --- | --- |
 | Upstream engine | [`Colorado-Startups/calendriel`](https://github.com/Colorado-Startups/calendriel) (`product.lock`) |
-| Event sources | 28 |
+| Event sources | 36 |
 | Sync cadence | every 6 hours |
 | Runtime dependencies | 0 (Node 24+ standard library) |
 | AI apps supported | 8 |
@@ -185,7 +185,7 @@ node --test worker/test/worker.test.mjs
 | --- | --- |
 | `product.lock` & `.github/workflows/bump.yml` | upstream pin to `Colorado-Startups/calendriel` |
 | `blueprints/calendriel.yaml` | Customer #1 topic, 6 locked regions + statewide, endpoints |
-| `sources.yaml` | the registry of 28 public event feeds |
+| `sources.yaml` | the registry of 36 public event feeds |
 | `data/community-events.json` | curated seed events |
 | `scripts/` | the zero-dependency Node pipeline |
 | `mcp/stdio-server.mjs` | the optional local offline MCP server |
