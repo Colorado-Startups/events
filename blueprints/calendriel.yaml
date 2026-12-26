@@ -60,7 +60,7 @@ geography:
       domain: coloradostartups.org
       cities: []
 
-source_count: 28
+source_count: 36
 sources_file: sources.yaml
 seed_file: data/community-events.json
 endpoints:
