@@ -265,7 +265,7 @@
   name: West Slope Startup Week
   kind: web
   url: https://westslopestartupweek.com/
-  region: helios-mesa
+  region: therma-caldera
   trusted_startup_org: true
   default_category: festival
 
@@ -281,7 +281,7 @@
   name: House of Genius
   kind: web
   url: https://houseofgenius.org/
-  region: photon-mountain
+  region: statewide
   trusted_startup_org: true
   default_category: pitch
 
