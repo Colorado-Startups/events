@@ -27,32 +27,32 @@ geography:
       label: Photon Mountain
       domain: photonmountain.co
       cities: [boulder, golden, arvada, denver]
-    - slug: space-peak
-      label: Space Peak
-      domain: spacepeak.co
+    - slug: fluxon-ridge
+      label: Fluxon Ridge
+      domain: fluxon-ridge.coloradostartups.org
       cities: [colorado springs, fountain]
-    - slug: fusion-canyon
-      label: Fusion Canyon
-      domain: fusioncanyon.co
+    - slug: plasma-prairie
+      label: Plasma Prairie
+      domain: plasma-prairie.coloradostartups.org
       cities: [fort collins, loveland, windsor]
-    - slug: genome-basin
-      label: Genome Basin
-      domain: genomebasin.co
+    - slug: neuron-basin
+      label: Neuron Basin
+      domain: neuron-basin.coloradostartups.org
       cities: [aurora]
       places: [fitzsimons, anschutz]
-    - slug: aero-plateau
-      label: Aero Plateau
-      domain: aeroplateau.co
+    - slug: graviton-upland
+      label: Graviton Upland
+      domain: graviton-upland.coloradostartups.org
       cities: [centennial, englewood, lone tree]
       places: [aurora airport, denver international airport, dia]
-    - slug: therma-caldera
-      label: Therma Caldera
-      domain: thermacaldera.co
+    - slug: therma-mesa
+      label: Therma Mesa
+      domain: thermamesa.co
       cities: [durango, cortez, pagosa springs, telluride]
       places: [southwest colorado]
-    - slug: helios-mesa
-      label: Helios Mesa
-      domain: heliosmesa.co
+    - slug: zeolite-plateau
+      label: Zeolite Plateau
+      domain: zeolite-plateau.coloradostartups.org
       cities: [grand junction, fruita, palisade]
       places: [grand valley, western slope]
     - slug: statewide

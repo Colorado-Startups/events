@@ -14,12 +14,12 @@ const CALNAME = "Colorado Startups Events";
 
 const REGION_CALNAME = {
   "photon-mountain": "Photon Mountain Startup Events",
-  "space-peak": "Space Peak Startup Events",
-  "fusion-canyon": "Fusion Canyon Startup Events",
-  "genome-basin": "Genome Basin Startup Events",
-  "aero-plateau": "Aero Plateau Startup Events",
-  "therma-caldera": "Therma Caldera Startup Events",
-  "helios-mesa": "Helios Mesa Startup Events",
+  "fluxon-ridge": "Fluxon Ridge Startup Events",
+  "plasma-prairie": "Plasma Prairie Startup Events",
+  "neuron-basin": "Neuron Basin Startup Events",
+  "graviton-upland": "Graviton Upland Startup Events",
+  "therma-mesa": "Therma Mesa Startup Events",
+  "zeolite-plateau": "Zeolite Plateau Startup Events",
 };
 
 export function regionCalName(regionId) {

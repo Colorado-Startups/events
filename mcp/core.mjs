@@ -30,12 +30,12 @@ export const SUBSCRIBE_LINKS = subscribeLinksFor(ICS_URL);
 
 export const REGIONS = {
   "photon-mountain": "Boulder, Golden, Arvada, Denver",
-  "space-peak": "Colorado Springs, Fountain",
-  "fusion-canyon": "Fort Collins, Loveland, Windsor",
-  "genome-basin": "Aurora (Fitzsimons / CU Anschutz)",
-  "aero-plateau": "Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor",
-  "therma-caldera": "Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado",
-  "helios-mesa": "Grand Junction, Fruita, Palisade, Western Slope",
+  "fluxon-ridge": "Colorado Springs, Fountain",
+  "plasma-prairie": "Fort Collins, Loveland, Windsor",
+  "neuron-basin": "Aurora (Fitzsimons / CU Anschutz)",
+  "graviton-upland": "Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor",
+  "therma-mesa": "Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado",
+  "zeolite-plateau": "Grand Junction, Fruita, Palisade, Western Slope",
   statewide: "online and statewide events across Colorado",
 };
 
@@ -59,7 +59,7 @@ export const TOOLS = [
   },
   {
     name: "events_by_region",
-    description: "Colorado startup events in one locked region: photon-mountain, space-peak, fusion-canyon, genome-basin, aero-plateau, therma-caldera, helios-mesa or statewide.",
+    description: "Colorado startup events in one locked region: photon-mountain, fluxon-ridge, plasma-prairie, neuron-basin, graviton-upland, therma-mesa, zeolite-plateau or statewide.",
     inputSchema: {
       type: "object",
       properties: {
