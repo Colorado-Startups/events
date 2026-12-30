@@ -2,12 +2,12 @@
 #
 # Regions (locked Colorado Startups program names and domains):
 #   photon-mountain  photonmountain.co  Boulder, Golden, Arvada, Denver
-#   space-peak       spacepeak.co       Colorado Springs, Fountain
-#   fusion-canyon    fusioncanyon.co    Fort Collins, Loveland, Windsor
-#   genome-basin     genomebasin.co     Aurora (Fitzsimons / CU Anschutz)
-#   aero-plateau     aeroplateau.co     Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor
-#   therma-caldera   thermacaldera.co   Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado
-#   helios-mesa      heliosmesa.co      Grand Junction, Fruita, Palisade, Western Slope
+#   fluxon-ridge       fluxon-ridge.coloradostartups.org       Colorado Springs, Fountain
+#   plasma-prairie    plasma-prairie.coloradostartups.org    Fort Collins, Loveland, Windsor
+#   neuron-basin     neuron-basin.coloradostartups.org     Aurora (Fitzsimons / CU Anschutz)
+#   graviton-upland     graviton-upland.coloradostartups.org     Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor
+#   therma-mesa   thermamesa.co   Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado
+#   zeolite-plateau      zeolite-plateau.coloradostartups.org      Grand Junction, Fruita, Palisade, Western Slope
 #   statewide        online and statewide events across Colorado
 #
 # kind: how the pipeline reads the source.
@@ -61,7 +61,7 @@
   name: Exponential Impact
   kind: web
   url: https://exponentialimpact.org
-  region: space-peak
+  region: fluxon-ridge
   trusted_startup_org: true
   default_category: accelerator
 
@@ -144,7 +144,7 @@
   name: CSU Institute for Entrepreneurship
   kind: web
   url: https://biz.colostate.edu/institute-for-entrepreneurship
-  region: fusion-canyon
+  region: plasma-prairie
   trusted_startup_org: true
   default_category: university
 
@@ -152,7 +152,7 @@
   name: Innosphere Ventures
   kind: web
   url: https://innosphereventures.org/
-  region: fusion-canyon
+  region: plasma-prairie
   trusted_startup_org: true
   default_category: accelerator
 
@@ -160,7 +160,7 @@
   name: Fitzsimons Innovation Community
   kind: web
   url: https://fitzsimonsinnovation.com/
-  region: genome-basin
+  region: neuron-basin
   trusted_startup_org: true
   default_category: biotech
 
@@ -168,7 +168,7 @@
   name: CU Anschutz Innovations
   kind: web
   url: https://www.cuanschutz.edu/innovations
-  region: genome-basin
+  region: neuron-basin
   trusted_startup_org: true
   default_category: university
 
@@ -176,7 +176,7 @@
   name: Colorado BioScience Association
   kind: web
   url: https://cobioscience.com/networking-events/calendar/
-  region: genome-basin
+  region: neuron-basin
   trusted_startup_org: true
   default_category: biotech
 
@@ -184,7 +184,7 @@
   name: Aurora Economic Development Council
   kind: web
   url: https://auroraedc.com/
-  region: genome-basin
+  region: neuron-basin
   trusted_startup_org: true
   default_category: community
 
@@ -193,7 +193,7 @@
   kind: ics
   url: https://coloradosbr.org/events/
   feed_url: https://coloradosbr.org/events/?ical=1
-  region: aero-plateau
+  region: graviton-upland
   trusted_startup_org: true
   default_category: aerospace
 
@@ -201,7 +201,7 @@
   name: Aerospace Colorado
   kind: web
   url: https://aerospacecolorado.org/
-  region: aero-plateau
+  region: graviton-upland
   trusted_startup_org: true
   default_category: aerospace
 
@@ -209,7 +209,7 @@
   name: South Metro Denver Chamber
   kind: web
   url: https://www.bestchamber.com/
-  region: aero-plateau
+  region: graviton-upland
   trusted_startup_org: true
   default_category: community
 
@@ -217,7 +217,7 @@
   name: Wings Over the Rockies Exploration of Flight
   kind: web
   url: https://wingsmuseum.org/visit/locations/exploration-of-flight/
-  region: aero-plateau
+  region: graviton-upland
   trusted_startup_org: true
   default_category: aerospace
 
@@ -225,7 +225,7 @@
   name: SCAPE Southwest Colorado Accelerator
   kind: web
   url: https://www.goscape.org/events
-  region: therma-caldera
+  region: therma-mesa
   trusted_startup_org: true
   default_category: accelerator
 
@@ -233,7 +233,7 @@
   name: Durango Chamber of Commerce
   kind: web
   url: https://durangobusiness.org/
-  region: therma-caldera
+  region: therma-mesa
   trusted_startup_org: true
   default_category: community
 
@@ -241,7 +241,7 @@
   name: Durango Space
   kind: web
   url: https://www.durangospace.com/
-  region: therma-caldera
+  region: therma-mesa
   trusted_startup_org: true
   default_category: community
 
@@ -249,7 +249,7 @@
   name: Fort Lewis College Katz School of Business
   kind: web
   url: https://www.fortlewis.edu/academics/schools-departments/katz-school-of-business/katz-school-of-business-home
-  region: therma-caldera
+  region: therma-mesa
   trusted_startup_org: true
   default_category: university
 
@@ -257,7 +257,7 @@
   name: Founded in FoCo
   kind: web
   url: https://foundedinfoco.com/
-  region: fusion-canyon
+  region: plasma-prairie
   trusted_startup_org: true
   default_category: festival
 
@@ -265,7 +265,7 @@
   name: West Slope Startup Week
   kind: web
   url: https://westslopestartupweek.com/
-  region: therma-caldera
+  region: therma-mesa
   trusted_startup_org: true
   default_category: festival
 

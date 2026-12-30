@@ -75,21 +75,21 @@ export function cityOf(location) {
 // region; anything else falls back to the source's region.
 const REGION_CITIES = {
   "photon-mountain": ["boulder", "golden", "arvada", "denver"],
-  "space-peak": ["colorado springs", "fountain"],
-  "fusion-canyon": ["fort collins", "loveland", "windsor"],
-  "genome-basin": ["aurora"],
-  "aero-plateau": ["centennial", "englewood", "lone tree"],
-  "therma-caldera": ["durango", "cortez", "pagosa springs", "telluride"],
-  "helios-mesa": ["grand junction", "fruita", "palisade"],
+  "fluxon-ridge": ["colorado springs", "fountain"],
+  "plasma-prairie": ["fort collins", "loveland", "windsor"],
+  "neuron-basin": ["aurora"],
+  "graviton-upland": ["centennial", "englewood", "lone tree"],
+  "therma-mesa": ["durango", "cortez", "pagosa springs", "telluride"],
+  "zeolite-plateau": ["grand junction", "fruita", "palisade"],
 };
 
 // Specific campuses, airports and regional phrases win before city names:
 // DIA is in Denver, and the Fitzsimons and CU Anschutz campuses are in Aurora.
 const REGION_PLACES = [
-  ["genome-basin", ["fitzsimons", "anschutz"]],
-  ["aero-plateau", ["aurora airport", "denver international airport", "dia"]],
-  ["therma-caldera", ["southwest colorado"]],
-  ["helios-mesa", ["grand valley", "western slope"]],
+  ["neuron-basin", ["fitzsimons", "anschutz"]],
+  ["graviton-upland", ["aurora airport", "denver international airport", "dia"]],
+  ["therma-mesa", ["southwest colorado"]],
+  ["zeolite-plateau", ["grand valley", "western slope"]],
 ];
 
 function mentionsPlace(text, place) {

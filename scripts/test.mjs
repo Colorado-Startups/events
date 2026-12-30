@@ -225,19 +225,19 @@ test("regions: the locked Colorado Startups definitions map places to regions", 
     assert.equal(regionOf(`${city}, CO`), "photon-mountain", `${city} is photon-mountain`);
   }
   for (const city of ["Colorado Springs", "Fountain"]) {
-    assert.equal(regionOf(`${city}, CO`), "space-peak", `${city} is space-peak`);
+    assert.equal(regionOf(`${city}, CO`), "fluxon-ridge", `${city} is fluxon-ridge`);
   }
   for (const city of ["Fort Collins", "Loveland", "Windsor"]) {
-    assert.equal(regionOf(`${city}, CO`), "fusion-canyon", `${city} is fusion-canyon`);
+    assert.equal(regionOf(`${city}, CO`), "plasma-prairie", `${city} is plasma-prairie`);
   }
   for (const place of ["Fitzsimons Innovation Community, CO", "CU Anschutz Medical Campus, CO", "Anschutz Medical Campus, Aurora, CO"]) {
-    assert.equal(regionOf(place), "genome-basin", `${place} is genome-basin`);
+    assert.equal(regionOf(place), "neuron-basin", `${place} is neuron-basin`);
   }
   for (const place of ["Centennial, CO", "Englewood, CO", "Lone Tree, CO", "Aurora Airport corridor, CO", "DIA, Denver, CO", "Denver International Airport, CO"]) {
-    assert.equal(regionOf(place), "aero-plateau", `${place} is aero-plateau`);
+    assert.equal(regionOf(place), "graviton-upland", `${place} is graviton-upland`);
   }
   for (const place of ["Durango, CO", "Cortez, CO", "Pagosa Springs, CO", "Telluride, CO", "Southwest Colorado"]) {
-    assert.equal(regionOf(place), "therma-caldera", `${place} is therma-caldera`);
+    assert.equal(regionOf(place), "therma-mesa", `${place} is therma-mesa`);
   }
   assert.equal(regionOf("online"), "", "no mapped place means no inference");
 });
@@ -246,14 +246,14 @@ test("regions: offline build labels Denver split and Golden events via venue-geo
   const doc = JSON.parse(readFileSync(path.join(ROOT, "dist", "events.json"), "utf8"));
   const denver = doc.events.find((e) => /denver/i.test(e.location ?? ""));
   const golden = doc.events.find((e) => /golden/i.test(e.location ?? ""));
-  assert.equal(denver?.region, "genome-basin", `${denver?.title} in East Denver is genome-basin`);
+  assert.equal(denver?.region, "neuron-basin", `${denver?.title} in East Denver is neuron-basin`);
   assert.equal(golden?.region, "photon-mountain", `${golden?.title} in Golden is photon-mountain`);
   const springs = doc.events.find((e) => /colorado springs/i.test(e.location ?? ""));
-  assert.equal(springs?.region, "space-peak", `${springs?.title} in Colorado Springs is space-peak`);
+  assert.equal(springs?.region, "fluxon-ridge", `${springs?.title} in Colorado Springs is fluxon-ridge`);
   const rino = doc.events.find((e) => /3000 lawrence/i.test(e.location ?? ""));
   const du = doc.events.find((e) => /university of denver/i.test(e.location ?? ""));
-  assert.equal(rino?.region, "genome-basin");
-  assert.equal(du?.region, "genome-basin");
+  assert.equal(rino?.region, "neuron-basin");
+  assert.equal(du?.region, "neuron-basin");
 
   const validRegions = new Set([...LOCKED_REGIONS, "statewide"]);
   const venueGeo = JSON.parse(readFileSync(path.join(ROOT, "data", "venue-geo.json"), "utf8"));
@@ -273,7 +273,7 @@ test("regions: offline build labels Denver split and Golden events via venue-geo
     },
     venueMap,
   );
-  assert.equal(englewood.region, "genome-basin");
+  assert.equal(englewood.region, "neuron-basin");
   assert.equal(englewood.placement, "inside");
 
   const outside = applyVenueGeo(
@@ -532,7 +532,7 @@ test("sources: the registry parses and meets its contract", () => {
     assert.ok(s.name, `${s.id} has a name`);
     assert.ok(["ics", "luma", "meetup", "eventbrite", "web"].includes(s.kind), `${s.id} kind is valid`);
     assert.match(s.url, /^https:\/\//, `${s.id} url is https`);
-    assert.ok(["photon-mountain", "space-peak", "fusion-canyon", "genome-basin", "aero-plateau", "therma-caldera", "helios-mesa", "statewide"].includes(s.region), `${s.id} region is valid`);
+    assert.ok(["photon-mountain", "fluxon-ridge", "plasma-prairie", "neuron-basin", "graviton-upland", "therma-mesa", "zeolite-plateau", "statewide"].includes(s.region), `${s.id} region is valid`);
     assert.equal(typeof s.trusted_startup_org, "boolean", `${s.id} trusted_startup_org is boolean`);
     assert.ok(s.default_category, `${s.id} has a default_category`);
   }
@@ -567,12 +567,12 @@ test("mcp: tools/list offers exactly the five documented tools and seven regions
   const regionTool = res.result.tools.find((t) => t.name === "events_by_region");
   assert.deepEqual(regionTool.inputSchema.properties.region.enum, [
     "photon-mountain",
-    "space-peak",
-    "fusion-canyon",
-    "genome-basin",
-    "aero-plateau",
-    "therma-caldera",
-    "helios-mesa",
+    "fluxon-ridge",
+    "plasma-prairie",
+    "neuron-basin",
+    "graviton-upland",
+    "therma-mesa",
+    "zeolite-plateau",
     "statewide",
   ]);
   assert.match(regionTool.inputSchema.properties.region.description, /Aurora \(Fitzsimons \/ CU Anschutz\)/);
@@ -614,14 +614,14 @@ test("mcp: this_week keeps in-progress events and drops completed ones, fixed cl
       title: "Pitch Night",
       start: "2026-11-06T17:00:00-07:00",
       end: "2026-11-06T19:00:00-07:00",
-      region: "fusion-canyon",
+      region: "plasma-prairie",
     },
     {
       id: "far",
       title: "Distant Conference",
       start: "2026-12-15T09:00:00-07:00",
       end: "2026-12-15T17:00:00-07:00",
-      region: "space-peak",
+      region: "fluxon-ridge",
     },
   ];
   // Noon in Denver on November 3 (19:00 UTC): Finished Meetup ended at 16:00 UTC.
@@ -699,7 +699,7 @@ test("venue-geo enrichment preserves geocoded region over city text and emits GE
         lat: 39.72,
         lon: -104.88,
         geo_source: "https://example.com/venue",
-        region: "genome-basin",
+        region: "neuron-basin",
         placement: "inside",
         distance_km: 0,
       },
@@ -716,11 +716,11 @@ test("venue-geo enrichment preserves geocoded region over city text and emits GE
     },
     venues,
   );
-  assert.equal(enriched.region, "genome-basin");
+  assert.equal(enriched.region, "neuron-basin");
   assert.equal(enriched.placement, "inside");
   assert.equal(enriched.lat, 39.72);
-  const regionalIcs = buildIcs([enriched], { now: new Date("2026-01-01T00:00:00Z"), calName: "Genome Basin Startup Events" });
-  assert.match(regionalIcs, /X-WR-CALNAME:Genome Basin Startup Events/);
+  const regionalIcs = buildIcs([enriched], { now: new Date("2026-01-01T00:00:00Z"), calName: "Neuron Basin Startup Events" });
+  assert.match(regionalIcs, /X-WR-CALNAME:Neuron Basin Startup Events/);
   assert.match(regionalIcs, /GEO:39\.72;-104\.88/);
 });
 
@@ -741,7 +741,7 @@ test("dedup upgrades fallback region when duplicate carries verified geo placeme
       start: "2026-11-10T17:15:00-07:00",
       startUtc: "2026-11-11T00:15:00.000Z",
       location: "East Denver Hub, 100 Example Ave, Denver, CO 80230",
-      region: "genome-basin",
+      region: "neuron-basin",
       placement: "inside",
       distance_km: 0,
       address: "100 Example Ave, Denver, CO 80230",
@@ -752,7 +752,7 @@ test("dedup upgrades fallback region when duplicate carries verified geo placeme
     },
   ]);
   assert.equal(merged.length, 1);
-  assert.equal(merged[0].region, "genome-basin");
+  assert.equal(merged[0].region, "neuron-basin");
   assert.equal(merged[0].placement, "inside");
   assert.equal(merged[0].lat, 39.72);
   assert.equal(merged[0].distance_km, 0);

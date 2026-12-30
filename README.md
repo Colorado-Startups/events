@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-  ENG["Colorado-Startups/calendriel<br/>product.lock + bump.yml"] -->|"Customer #1 Config"| BP["blueprints/calendriel.yaml<br/>6 Locked Regions + Statewide"]
+  ENG["Colorado-Startups/calendriel<br/>product.lock + bump.yml"] -->|"Customer #1 Config"| BP["blueprints/calendriel.yaml<br/>7 Locked Regions + Statewide"]
   A["36 public feeds<br/>Luma, Meetup, ICS, web"] --> B["aggregate.mjs<br/>every 6 hours"]
   C["data/community-events.json<br/>curated seed"] --> B
   B --> D["relevance filter<br/>Colorado + startup only"]
@@ -14,7 +14,7 @@ flowchart LR
   I --> L["8 AI desktop apps"]
 ```
 
-> **Calendriel is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify event dates, times, locations, and organizer links before attending.** **Eventus** (the `/mcp/eventus` compatibility alias) is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data ([`Colorado-Startups/brand@v5.10.0`](https://github.com/Colorado-Startups/brand/releases/tag/v5.10.0), Decision 147). It never registers you, emails you or sells data.
+> **Calendriel is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify event dates, times, locations, and organizer links before attending.** **Eventus** (the `/mcp/eventus` compatibility alias) is a Hero Agent run by Colorado Startups. It is read-only, powered by AI, can make mistakes, and answers only from Colorado startup event data ([`Colorado-Startups/brand@v6.1.0`](https://github.com/Colorado-Startups/brand/releases/tag/v6.1.0), Decisions 147 and 151 to 154; Calendriel Portrait A & Knowstor in `61797e5`, Decisions 155 and 156). It never registers you, emails you or sells data.
 
 | KPI | Value |
 | --- | --- |
@@ -139,12 +139,12 @@ In `settings.json` under `mcpServers`:
 | Region | Slug | Domain | Cities / Geography |
 | --- | --- | --- | --- |
 | Photon Mountain | `photon-mountain` | `photonmountain.co` | Boulder, Golden, Arvada, Denver |
-| Space Peak | `space-peak` | `spacepeak.co` | Colorado Springs, Fountain |
-| Fusion Canyon | `fusion-canyon` | `fusioncanyon.co` | Fort Collins, Loveland, Windsor |
-| Genome Basin | `genome-basin` | `genomebasin.co` | Aurora (Fitzsimons / CU Anschutz) |
-| Aero Plateau | `aero-plateau` | `aeroplateau.co` | Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor |
-| Therma Caldera | `therma-caldera` | `thermacaldera.co` | Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado |
-| Helios Mesa | `helios-mesa` | `heliosmesa.co` | Grand Junction, Fruita, Palisade, Western Slope |
+| Fluxon Ridge | `fluxon-ridge` | `fluxon-ridge.coloradostartups.org` | Colorado Springs, Fountain |
+| Plasma Prairie | `plasma-prairie` | `plasma-prairie.coloradostartups.org` | Fort Collins, Loveland, Windsor |
+| Neuron Basin | `neuron-basin` | `neuron-basin.coloradostartups.org` | Aurora (Fitzsimons / CU Anschutz) |
+| Graviton Upland | `graviton-upland` | `graviton-upland.coloradostartups.org` | Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor |
+| Therma Mesa | `therma-mesa` | `thermamesa.co` | Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado |
+| Zeolite Plateau | `zeolite-plateau` | `zeolite-plateau.coloradostartups.org` | Grand Junction, Fruita, Palisade, Western Slope |
 | Statewide | `statewide` | [coloradostartups.org](https://coloradostartups.org/) | Online and statewide events across Colorado |
 
 ## Why not a generic city feed
@@ -184,7 +184,7 @@ node --test worker/test/worker.test.mjs
 | Path | What it is |
 | --- | --- |
 | `product.lock` & `.github/workflows/bump.yml` | upstream pin to `Colorado-Startups/calendriel` |
-| `blueprints/calendriel.yaml` | Customer #1 topic, 6 locked regions + statewide, endpoints |
+| `blueprints/calendriel.yaml` | Customer #1 topic, 7 locked regions + statewide, endpoints |
 | `sources.yaml` | the registry of 36 public event feeds |
 | `data/community-events.json` | curated seed events |
 | `scripts/` | the zero-dependency Node pipeline |
