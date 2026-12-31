@@ -16,7 +16,21 @@ import { buildIcs, escapeText, foldLine, utcStamp } from "./lib/ics-builder.mjs"
 import { buildRss, escapeXml, isExpired, endMsOf } from "./lib/rss-builder.mjs";
 import { validUrl } from "./lib/ics-builder.mjs";
 import { handle as mcpHandle, answerTool, negotiateProtocol } from "../mcp/stdio-server.mjs";
-import { parseSourcesYaml, applyVenueGeo, LOCKED_REGIONS } from "./aggregate.mjs";
+import { parseSourcesYaml, applyVenueGeo, isFeedCapableSource, resolveFeedUrl, LOCKED_REGIONS } from "./aggregate.mjs";
+import { isLumaUrl, extractLumaCalendarId, lumaIcsUrl, resolveLumaFeedUrl } from "./lib/luma.mjs";
+import {
+  parseIssueForm,
+  slugifySourceId,
+  isPublicIp,
+  isSafePublicHttpsUrl,
+  deriveMeetupFeedUrl,
+  findDuplicateSource,
+  fetchPublicIcs,
+  probeEntry,
+  validateAndBuildSource,
+  formatSourceYaml,
+} from "./onboard-source.mjs";
+import { EventEmitter } from "node:events";
 import { readFeed, parseCalendar, parseRrule, expandRrule, zonedToUtc } from "./lib/ics-parser.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -757,4 +771,392 @@ test("dedup upgrades fallback region when duplicate carries verified geo placeme
   assert.equal(merged[0].lat, 39.72);
   assert.equal(merged[0].distance_km, 0);
   assert.equal(merged[0].geo_source, "https://example.com/venue");
+});
+
+// --------------------------------------------------------------------------
+// Luma ICS auto-discovery
+
+test("luma: isLumaUrl accepts official HTTPS Luma domains only", () => {
+  assert.equal(isLumaUrl("https://luma.com/fw3"), true);
+  assert.equal(isLumaUrl("https://www.luma.com/1mcden"), true);
+  assert.equal(isLumaUrl("https://lu.ma/coloradostartups"), true);
+  assert.equal(isLumaUrl("https://www.lu.ma/startup-community-project"), true);
+  assert.equal(isLumaUrl("http://luma.com/fw3"), false);
+  assert.equal(isLumaUrl("https://user:pass" + "@" + "luma.com/fw3"), false);
+  assert.equal(isLumaUrl("https://luma.com.evil.example/fw3"), false);
+  assert.equal(isLumaUrl("https://example.com/fw3"), false);
+  assert.equal(isLumaUrl("https://luma.com:8443/fw3"), false);
+});
+
+test("luma: extractLumaCalendarId prefers calendar_api_id and rejects non-calendar __NEXT_DATA__ pages", () => {
+  assert.equal(
+    extractLumaCalendarId('{"api_id":"cal-1234567890abc","calendar_api_id":"cal-C26fNULdOE3mMWX"}'),
+    "cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(extractLumaCalendarId('{"api_id":"cal-z2GdzyNXVYWDkw1"}'), "cal-z2GdzyNXVYWDkw1");
+  assert.equal(
+    extractLumaCalendarId(
+      '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"initialData":{"kind":"calendar","data":{"calendar":{"api_id":"cal-C26fNULdOE3mMWX"}}}}}}</script>',
+    ),
+    "cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(
+    extractLumaCalendarId(
+      '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"initialData":{"kind":"discover-place","data":{"events":[{"calendar":{"api_id":"cal-1234567890abc"}}]}}}}</script>',
+    ),
+    null,
+  );
+  assert.equal(extractLumaCalendarId("<meta content='cal-HuvYyhQC9ZdBQ3t'>"), null);
+  assert.equal(extractLumaCalendarId("<html>no calendar here</html>"), null);
+});
+
+test("luma: lumaIcsUrl validates calendar ID format", () => {
+  assert.equal(
+    lumaIcsUrl("cal-C26fNULdOE3mMWX"),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(lumaIcsUrl("not-a-cal"), null);
+  assert.equal(lumaIcsUrl("cal-abc&x=1"), null);
+});
+
+test("luma: resolveLumaFeedUrl resolves valid calendars, handles redirects, and fails open", async () => {
+  const okFetch = async () =>
+    new Response('{"calendar_api_id":"cal-C26fNULdOE3mMWX"}', {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    });
+  assert.equal(
+    await resolveLumaFeedUrl("https://luma.com/fw3", okFetch),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(await resolveLumaFeedUrl("https://example.com/fw3", okFetch), null);
+
+  let step = 0;
+  const redirectOk = async (url) => {
+    step += 1;
+    if (step === 1) {
+      return new Response("", { status: 302, headers: { location: "https://luma.com/fw3" } });
+    }
+    assert.equal(url, "https://luma.com/fw3");
+    return new Response('{"calendar_api_id":"cal-C26fNULdOE3mMWX"}', { status: 200 });
+  };
+  assert.equal(
+    await resolveLumaFeedUrl("https://lu.ma/fw3", redirectOk),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+
+  const redirectEvil = async () =>
+    new Response("", { status: 302, headers: { location: "https://evil.example/fw3" } });
+  assert.equal(await resolveLumaFeedUrl("https://luma.com/fw3", redirectEvil), null);
+
+  const tooBig = async () =>
+    new Response("x", { status: 200, headers: { "content-length": String(6 * 1024 * 1024) } });
+  assert.equal(await resolveLumaFeedUrl("https://luma.com/fw3", tooBig), null);
+
+  const failFetch = async () => new Response("nope", { status: 404 });
+  assert.equal(await resolveLumaFeedUrl("https://luma.com/missing", failFetch), null);
+});
+
+test("aggregate: isFeedCapableSource and resolveFeedUrl handle explicit and Luma sources", async () => {
+  const explicit = { id: "a", kind: "ics", url: "https://example.org", feed_url: "https://example.org/cal.ics" };
+  const lumaNoFeed = { id: "b", kind: "luma", url: "https://luma.com/fw3" };
+  const webOnly = { id: "c", kind: "web", url: "https://example.org" };
+  assert.equal(isFeedCapableSource(explicit), true);
+  assert.equal(isFeedCapableSource(lumaNoFeed), true);
+  assert.equal(isFeedCapableSource(webOnly), false);
+
+  let called = 0;
+  const mockFetch = async () => {
+    called += 1;
+    return new Response('{"api_id":"cal-C26fNULdOE3mMWX"}', { status: 200 });
+  };
+  assert.equal(await resolveFeedUrl(explicit, mockFetch), "https://example.org/cal.ics");
+  assert.equal(called, 0, "explicit feed_url short-circuits without fetching");
+  assert.equal(
+    await resolveFeedUrl(lumaNoFeed, mockFetch),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(called, 1);
+  assert.equal(await resolveFeedUrl(webOnly, mockFetch), null);
+});
+
+// --------------------------------------------------------------------------
+// Automated new-source onboarding
+
+test("onboard-source: parseIssueForm extracts add-source.yml sections and strips _No response_", () => {
+  const body = [
+    "### Organization or feed name",
+    "Boulder Founder Breakfast",
+    "",
+    "### Public page",
+    "https://luma.com/founder-breakfast",
+    "",
+    "### ICS or RSS feed URL, if one exists",
+    "_No response_",
+    "",
+    "### Source kind",
+    "luma",
+    "",
+    "### Region",
+    "photon-mountain (Boulder, Golden, Arvada, Denver)",
+    "",
+    "### Is every event this org posts a startup event?",
+    "yes: a startup organization",
+  ].join("\n");
+  assert.deepEqual(parseIssueForm(body), {
+    name: "Boulder Founder Breakfast",
+    url: "https://luma.com/founder-breakfast",
+    feed_url: "",
+    kind: "luma",
+    region: "photon-mountain (Boulder, Golden, Arvada, Denver)",
+    trusted: "yes: a startup organization",
+  });
+});
+
+test("onboard-source: URL and IP guards reject private, local, credentialed, and non-HTTPS targets", () => {
+  assert.equal(isSafePublicHttpsUrl("https://luma.com/fw3"), true);
+  assert.equal(isSafePublicHttpsUrl("http://luma.com/fw3"), false);
+  assert.equal(isSafePublicHttpsUrl("https://user:pw@example.org/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://localhost/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://localhost./cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://sub.localhost/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://internal.local/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://internal.local./cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://metadata.google.internal./cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://example.org:22/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://example.org/a|b"), false);
+  assert.equal(isSafePublicHttpsUrl("https://169.254.169.254/latest/meta-data"), false);
+  assert.equal(isSafePublicHttpsUrl("https://127.0.0.1/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://[::1]/cal.ics"), false);
+  assert.equal(isPublicIp("8.8.8.8"), true);
+  assert.equal(isPublicIp("2606:2800:220:1:248:1893:25c8:1946"), true);
+  for (const ip of [
+    "10.0.0.1",
+    "172.16.0.1",
+    "192.0.0.1",
+    "192.0.2.1",
+    "192.168.1.5",
+    "198.18.0.1",
+    "198.51.100.1",
+    "203.0.113.1",
+    "100.64.0.1",
+    "0:0:0:0:0:0:0:1",
+    "0::1",
+    "0:0:0:0:0:0:0:0",
+    "0:0:0:0:0:ffff:127.0.0.1",
+    "::ffff:127.0.0.1",
+    "::127.0.0.1",
+    "64:ff9b::127.0.0.1",
+    "2002:7f00:0001::1",
+    "2001:db8::1",
+    "100::1",
+    "fc00::1",
+    "0fc0::1",
+    "00fd::1",
+    "0fe8::1",
+    "fe80::1",
+    "fec0::1",
+    "::1%lo0",
+    "0:0:0:0:0:0:0:1%lo0",
+  ]) {
+    assert.equal(isPublicIp(ip), false, `must reject non-public IP ${ip}`);
+  }
+  assert.equal(deriveMeetupFeedUrl("https://www.meetup.com/boulder-startups/"), "https://www.meetup.com/boulder-startups/events/ical/");
+  assert.equal(deriveMeetupFeedUrl("https://www.meetup.com/boulder-startups/?utm_source=share"), "https://www.meetup.com/boulder-startups/events/ical/");
+  assert.equal(deriveMeetupFeedUrl("https://example.org/meetup"), null);
+});
+
+test("onboard-source: validates, detects cross-host duplicates, blocks email/linebreaks, and round-trips YAML keywords", () => {
+  const existing = [
+    { id: "fw3", name: "FW3", kind: "luma", url: "https://www.luma.com/fw3", feed_url: "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX" },
+  ];
+  assert.equal(
+    validateAndBuildSource(
+      { name: "FW3 Copy", url: "https://luma.com/fw3/", kind: "luma", region: "photon-mountain", trusted: "yes: a startup organization" },
+      existing,
+    ).status,
+    "duplicate",
+  );
+  assert.equal(
+    validateAndBuildSource(
+      { name: "FW3 LuMa Copy", url: "https://lu.ma/fw3", kind: "luma", region: "photon-mountain" },
+      existing,
+    ).status,
+    "duplicate",
+  );
+  assert.ok(
+    findDuplicateSource(
+      { id: "other", url: "https://example.org/fw3", feed_url: "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX" },
+      existing,
+    ),
+    "post-probe duplicate detection matches feed_url",
+  );
+
+  assert.equal(
+    validateAndBuildSource(
+      { name: "Test " + "user" + "@" + "example.org", url: "https://example.org/events", kind: "web", region: "statewide" },
+      existing,
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    validateAndBuildSource(
+      { name: "Valid Org", url: "https://example.org/events?u=" + "alice" + "@" + "example.org", kind: "web", region: "statewide" },
+      existing,
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    validateAndBuildSource(
+      { name: "Bad\u2028Name", url: "https://example.org/events", kind: "web", region: "statewide" },
+      existing,
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    validateAndBuildSource(
+      { name: "Foo\\Bar", url: "https://example.org/events", kind: "web", region: "statewide" },
+      existing,
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    validateAndBuildSource(
+      { name: 'Test "quoted" Org', url: "https://example.org/events", kind: "web", region: "statewide" },
+      existing,
+    ).status,
+    "invalid",
+  );
+
+  for (const name of ["true", "false", "123", "Foo:", "Front Range AI: Founders"]) {
+    const ok = validateAndBuildSource(
+      {
+        name,
+        url: `https://example.org/${slugifySourceId(name) || "org"}`,
+        feed_url: "https://example.org/events.ics",
+        kind: "ics",
+        region: "photon-mountain (Boulder, Golden, Arvada, Denver)",
+        trusted: "yes: a startup organization",
+      },
+      existing,
+    );
+    assert.equal(ok.status, "ready", name);
+    assert.equal(ok.entry.trusted_startup_org, false);
+    const yaml = formatSourceYaml(ok.entry);
+    const parsed = parseSourcesYaml(yaml);
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].name, name);
+    assert.equal(parsed[0].trusted_startup_org, false);
+    assert.equal(parsed[0].region, "photon-mountain");
+  }
+});
+
+test("onboard-source: fetchPublicIcs pins DNS, rejects mixed private records, enforces redirect & size caps", async () => {
+  const makeMockRequest = (responder) => (opts, onRes) => {
+    const req = new EventEmitter();
+    req.destroy = (err) => req.emit("error", err ?? new Error("destroyed"));
+    req.end = () => {
+      // Confirm pinned lookup callback supplies validated IP for both signatures.
+      opts.lookup(opts.hostname, {}, (err, addr, fam) => {
+        assert.equal(err, null);
+        assert.equal(addr, "93.184.216.34");
+        assert.equal(fam, 4);
+      });
+      opts.lookup(opts.hostname, { all: true }, (err, list) => {
+        assert.equal(err, null);
+        assert.equal(list[0].address, "93.184.216.34");
+      });
+      const res = new EventEmitter();
+      const { statusCode = 200, headers = {}, body = "" } = responder(opts);
+      res.statusCode = statusCode;
+      res.headers = headers;
+      res.resume = () => {};
+      res.destroy = () => {};
+      onRes(res);
+      queueMicrotask(() => {
+        if (body) res.emit("data", Buffer.from(body));
+        res.emit("end");
+      });
+    };
+    return req;
+  };
+
+  await assert.rejects(
+    fetchPublicIcs("https://example.org/cal.ics", {
+      lookupFn: async () => [
+        { address: "93.184.216.34", family: 4 },
+        { address: "127.0.0.1", family: 4 },
+      ],
+      requestFn: makeMockRequest(() => ({ body: "BEGIN:VCALENDAR" })),
+    }),
+    /non-public IP/,
+  );
+
+  const ok = await fetchPublicIcs("https://example.org/cal.ics", {
+    lookupFn: async () => [{ address: "93.184.216.34", family: 4 }],
+    requestFn: makeMockRequest(() => ({ body: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n" })),
+  });
+  assert.match(ok, /BEGIN:VCALENDAR/);
+
+  let hops = 0;
+  await assert.rejects(
+    fetchPublicIcs("https://example.org/loop", {
+      lookupFn: async () => [{ address: "93.184.216.34", family: 4 }],
+      requestFn: makeMockRequest(() => ({ statusCode: 302, headers: { location: `/loop-${++hops}` } })),
+    }),
+    /too many redirects/,
+  );
+
+  await assert.rejects(
+    fetchPublicIcs("https://example.org/big.ics", {
+      lookupFn: async () => [{ address: "93.184.216.34", family: 4 }],
+      maxBytes: 10,
+      requestFn: makeMockRequest(() => ({ body: "BEGIN:VCALENDAR-TOO-LARGE" })),
+    }),
+    /exceeds 10 bytes/,
+  );
+});
+
+test("onboard-source: probeEntry handles valid ICS, non-ICS, missing ICS feed, and broken Luma page", async () => {
+  const icsOk = await probeEntry(
+    { name: "Demo", kind: "ics", url: "https://example.org", feed_url: "https://example.org/cal.ics", region: "photon-mountain" },
+    new Date("2026-12-01T00:00:00Z"),
+    {
+      fetchIcsFn: async () => [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "BEGIN:VEVENT",
+        "UID:1@example.org",
+        "DTSTART:20261210T180000Z",
+        "DTEND:20261210T200000Z",
+        "SUMMARY:Boulder Startup Pitch Night",
+        "LOCATION:Boulder, CO",
+        "END:VEVENT",
+        "END:VCALENDAR",
+      ].join("\r\n"),
+    },
+  );
+  assert.equal(icsOk.ok, true);
+  assert.equal(icsOk.probeStatus, "valid_ics");
+  assert.equal(icsOk.upcomingAccepted, 1);
+
+  const notIcs = await probeEntry(
+    { name: "Bad", kind: "ics", url: "https://example.org", feed_url: "https://example.org/page", region: "photon-mountain" },
+    new Date(),
+    { fetchIcsFn: async () => "<html>nope</html>" },
+  );
+  assert.equal(notIcs.ok, false);
+  assert.equal(notIcs.probeStatus, "not_ics");
+
+  const missingIcs = await probeEntry({ name: "NoFeed", kind: "ics", url: "https://example.org", region: "photon-mountain" });
+  assert.equal(missingIcs.ok, false);
+  assert.equal(missingIcs.probeStatus, "missing_feed_url");
+
+  const brokenLuma = await probeEntry(
+    { name: "Ghost", kind: "luma", url: "https://luma.com/ghost", region: "photon-mountain" },
+    new Date(),
+    { resolveLumaFn: async () => null },
+  );
+  assert.equal(brokenLuma.ok, false);
+  assert.equal(brokenLuma.probeStatus, "luma_resolve_failed");
 });
