@@ -14,6 +14,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFeed } from "./lib/ics-parser.mjs";
+import { isLumaUrl, resolveLumaFeedUrl } from "./lib/luma.mjs";
 import { relevanceOf } from "./lib/relevance.mjs";
 import { dedupe, regionOf } from "./lib/dedup.mjs";
 import { buildIcs, regionCalName } from "./lib/ics-builder.mjs";
@@ -164,10 +165,29 @@ export function applyVenueGeo(event, venues) {
 // --------------------------------------------------------------------------
 // Fetching
 
+/** True when a source has an explicit ICS feed_url or a supported Luma URL. */
+export function isFeedCapableSource(source) {
+  return Boolean(source?.feed_url) || (source?.kind === "luma" && isLumaUrl(source?.url));
+}
+
+/** Resolves a source's ICS feed URL directly or via Luma auto-discovery. */
+export async function resolveFeedUrl(source, fetchImpl = fetch) {
+  if (source?.feed_url) return source.feed_url;
+  if (source?.kind === "luma" && isLumaUrl(source?.url)) {
+    return await resolveLumaFeedUrl(source.url, fetchImpl);
+  }
+  return null;
+}
+
 /** Fetches one feed, fail-open: null on any problem, with a note on stderr. */
-async function fetchFeed(source) {
+async function fetchFeed(source, fetchImpl = fetch) {
+  const feedUrl = await resolveFeedUrl(source, fetchImpl);
+  if (!feedUrl) {
+    console.error(`aggregate: warn: ${source.id}: could not resolve feed URL; skipped`);
+    return null;
+  }
   try {
-    const res = await fetch(source.feed_url, {
+    const res = await fetchImpl(feedUrl, {
       headers: { "user-agent": "eventus/1.0 (coloradostartups.org; events aggregator)" },
       signal: AbortSignal.timeout(20_000),
       redirect: "follow",
@@ -216,7 +236,7 @@ export async function aggregate({ offline = false, now = new Date() } = {}) {
   const buildNow = fixed ? OFFLINE_NOW : now;
   const sourcesText = await readFile(path.join(ROOT, "sources.yaml"), "utf8");
   const sources = parseSourcesYaml(sourcesText);
-  const feedSources = sources.filter((s) => s.feed_url);
+  const feedSources = sources.filter(isFeedCapableSource);
   const venues = await readVenueGeo();
 
   const all = await readCommunity();

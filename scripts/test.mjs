@@ -16,7 +16,17 @@ import { buildIcs, escapeText, foldLine, utcStamp } from "./lib/ics-builder.mjs"
 import { buildRss, escapeXml, isExpired, endMsOf } from "./lib/rss-builder.mjs";
 import { validUrl } from "./lib/ics-builder.mjs";
 import { handle as mcpHandle, answerTool, negotiateProtocol } from "../mcp/stdio-server.mjs";
-import { parseSourcesYaml, applyVenueGeo, LOCKED_REGIONS } from "./aggregate.mjs";
+import { parseSourcesYaml, applyVenueGeo, isFeedCapableSource, resolveFeedUrl, LOCKED_REGIONS } from "./aggregate.mjs";
+import { isLumaUrl, extractLumaCalendarId, lumaIcsUrl, resolveLumaFeedUrl } from "./lib/luma.mjs";
+import {
+  parseIssueForm,
+  slugifySourceId,
+  isPublicIp,
+  isSafePublicHttpsUrl,
+  deriveMeetupFeedUrl,
+  validateAndBuildSource,
+  formatSourceYaml,
+} from "./onboard-source.mjs";
 import { readFeed, parseCalendar, parseRrule, expandRrule, zonedToUtc } from "./lib/ics-parser.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -757,4 +767,175 @@ test("dedup upgrades fallback region when duplicate carries verified geo placeme
   assert.equal(merged[0].lat, 39.72);
   assert.equal(merged[0].distance_km, 0);
   assert.equal(merged[0].geo_source, "https://example.com/venue");
+});
+
+// --------------------------------------------------------------------------
+// Luma ICS auto-discovery
+
+test("luma: isLumaUrl accepts official HTTPS Luma domains only", () => {
+  assert.equal(isLumaUrl("https://luma.com/fw3"), true);
+  assert.equal(isLumaUrl("https://www.luma.com/1mcden"), true);
+  assert.equal(isLumaUrl("https://lu.ma/coloradostartups"), true);
+  assert.equal(isLumaUrl("https://www.lu.ma/startup-community-project"), true);
+  assert.equal(isLumaUrl("http://luma.com/fw3"), false);
+  assert.equal(isLumaUrl("https://user:pass" + "@" + "luma.com/fw3"), false);
+  assert.equal(isLumaUrl("https://luma.com.evil.example/fw3"), false);
+  assert.equal(isLumaUrl("https://example.com/fw3"), false);
+});
+
+test("luma: extractLumaCalendarId prefers structured JSON IDs and falls back cleanly", () => {
+  assert.equal(
+    extractLumaCalendarId('{"calendar_api_id":"cal-C26fNULdOE3mMWX","other":"cal-1234567890abc"}'),
+    "cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(extractLumaCalendarId('{"api_id":"cal-z2GdzyNXVYWDkw1"}'), "cal-z2GdzyNXVYWDkw1");
+  assert.equal(extractLumaCalendarId("<meta content='cal-HuvYyhQC9ZdBQ3t'>"), "cal-HuvYyhQC9ZdBQ3t");
+  assert.equal(extractLumaCalendarId("<html>no calendar here</html>"), null);
+});
+
+test("luma: lumaIcsUrl validates calendar ID format", () => {
+  assert.equal(
+    lumaIcsUrl("cal-C26fNULdOE3mMWX"),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(lumaIcsUrl("not-a-cal"), null);
+  assert.equal(lumaIcsUrl("cal-abc&x=1"), null);
+});
+
+test("luma: resolveLumaFeedUrl resolves valid calendars and fails open", async () => {
+  const okFetch = async () =>
+    new Response('{"calendar_api_id":"cal-C26fNULdOE3mMWX"}', {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    });
+  assert.equal(
+    await resolveLumaFeedUrl("https://luma.com/fw3", okFetch),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(await resolveLumaFeedUrl("https://example.com/fw3", okFetch), null);
+  const failFetch = async () => new Response("nope", { status: 404 });
+  assert.equal(await resolveLumaFeedUrl("https://luma.com/missing", failFetch), null);
+});
+
+test("aggregate: isFeedCapableSource and resolveFeedUrl handle explicit and Luma sources", async () => {
+  const explicit = { id: "a", kind: "ics", url: "https://example.org", feed_url: "https://example.org/cal.ics" };
+  const lumaNoFeed = { id: "b", kind: "luma", url: "https://luma.com/fw3" };
+  const webOnly = { id: "c", kind: "web", url: "https://example.org" };
+  assert.equal(isFeedCapableSource(explicit), true);
+  assert.equal(isFeedCapableSource(lumaNoFeed), true);
+  assert.equal(isFeedCapableSource(webOnly), false);
+
+  let called = 0;
+  const mockFetch = async () => {
+    called += 1;
+    return new Response('{"api_id":"cal-C26fNULdOE3mMWX"}', { status: 200 });
+  };
+  assert.equal(await resolveFeedUrl(explicit, mockFetch), "https://example.org/cal.ics");
+  assert.equal(called, 0, "explicit feed_url short-circuits without fetching");
+  assert.equal(
+    await resolveFeedUrl(lumaNoFeed, mockFetch),
+    "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(called, 1);
+  assert.equal(await resolveFeedUrl(webOnly, mockFetch), null);
+});
+
+// --------------------------------------------------------------------------
+// Automated new-source onboarding
+
+test("onboard-source: parseIssueForm extracts add-source.yml sections and strips _No response_", () => {
+  const body = [
+    "### Organization or feed name",
+    "Boulder Founder Breakfast",
+    "",
+    "### Public page",
+    "https://luma.com/founder-breakfast",
+    "",
+    "### ICS or RSS feed URL, if one exists",
+    "_No response_",
+    "",
+    "### Source kind",
+    "luma",
+    "",
+    "### Region",
+    "photon-mountain (Boulder, Golden, Arvada, Denver)",
+    "",
+    "### Is every event this org posts a startup event?",
+    "yes: a startup organization",
+  ].join("\n");
+  assert.deepEqual(parseIssueForm(body), {
+    name: "Boulder Founder Breakfast",
+    url: "https://luma.com/founder-breakfast",
+    feed_url: "",
+    kind: "luma",
+    region: "photon-mountain (Boulder, Golden, Arvada, Denver)",
+    trusted: "yes: a startup organization",
+  });
+});
+
+test("onboard-source: URL and IP guards reject private, local, credentialed, and non-HTTPS targets", () => {
+  assert.equal(isSafePublicHttpsUrl("https://luma.com/fw3"), true);
+  assert.equal(isSafePublicHttpsUrl("http://luma.com/fw3"), false);
+  assert.equal(isSafePublicHttpsUrl("https://user:pw@example.org/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://localhost/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://internal.local/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://169.254.169.254/latest/meta-data"), false);
+  assert.equal(isSafePublicHttpsUrl("https://127.0.0.1/cal.ics"), false);
+  assert.equal(isSafePublicHttpsUrl("https://[::1]/cal.ics"), false);
+  assert.equal(isPublicIp("8.8.8.8"), true);
+  assert.equal(isPublicIp("10.0.0.1"), false);
+  assert.equal(isPublicIp("172.16.0.1"), false);
+  assert.equal(isPublicIp("192.168.1.5"), false);
+  assert.equal(isPublicIp("100.64.0.1"), false);
+  assert.equal(isPublicIp("::ffff:127.0.0.1"), false);
+  assert.equal(isPublicIp("fc00::1"), false);
+  assert.equal(isPublicIp("fe80::1"), false);
+  assert.equal(deriveMeetupFeedUrl("https://www.meetup.com/boulder-startups/"), "https://www.meetup.com/boulder-startups/events/ical/");
+  assert.equal(deriveMeetupFeedUrl("https://example.org/meetup"), null);
+});
+
+test("onboard-source: validates, detects duplicates, forces trusted_startup_org false, and round-trips YAML", () => {
+  const existing = [
+    { id: "fw3", name: "FW3", kind: "luma", url: "https://luma.com/fw3", feed_url: "https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX" },
+  ];
+  const dup = validateAndBuildSource(
+    { name: "FW3 Copy", url: "https://luma.com/fw3/", kind: "luma", region: "photon-mountain", trusted: "yes: a startup organization" },
+    existing,
+  );
+  assert.equal(dup.status, "duplicate");
+
+  const badEmail = validateAndBuildSource(
+    { name: "Test " + "user" + "@" + "example.org", url: "https://example.org/events", kind: "web", region: "statewide" },
+    existing,
+  );
+  assert.equal(badEmail.status, "invalid");
+
+  const badQuote = validateAndBuildSource(
+    { name: 'Test "quoted" Org', url: "https://example.org/events", kind: "web", region: "statewide" },
+    existing,
+  );
+  assert.equal(badQuote.status, "invalid");
+
+  const ok = validateAndBuildSource(
+    {
+      name: "Front Range AI: Founders",
+      url: "https://example.org/events",
+      feed_url: "https://example.org/events.ics",
+      kind: "ics",
+      region: "photon-mountain (Boulder, Golden, Arvada, Denver)",
+      trusted: "yes: a startup organization",
+    },
+    existing,
+  );
+  assert.equal(ok.status, "ready");
+  assert.equal(ok.entry.id, slugifySourceId("Front Range AI: Founders"));
+  assert.equal(ok.entry.trusted_startup_org, false);
+  assert.equal(ok.requestedTrusted, true);
+
+  const yaml = formatSourceYaml(ok.entry);
+  const parsed = parseSourcesYaml(yaml);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].name, "Front Range AI: Founders");
+  assert.equal(parsed[0].trusted_startup_org, false);
+  assert.equal(parsed[0].region, "photon-mountain");
 });

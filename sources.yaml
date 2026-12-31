@@ -37,6 +37,7 @@
   name: Colorado Startups on Luma
   kind: luma
   url: https://luma.com/coloradostartups
+  feed_url: https://api2.luma.com/ics/get?entity=calendar&id=cal-z2GdzyNXVYWDkw1
   region: photon-mountain
   trusted_startup_org: true
   default_category: community
@@ -45,6 +46,7 @@
   name: Startup Community Project
   kind: luma
   url: https://luma.com/startup-community-project
+  feed_url: https://api2.luma.com/ics/get?entity=calendar&id=cal-HuvYyhQC9ZdBQ3t
   region: photon-mountain
   trusted_startup_org: true
   default_category: community
@@ -53,6 +55,7 @@
   name: 1 Million Cups Denver
   kind: luma
   url: https://www.luma.com/1mcden
+  feed_url: https://api2.luma.com/ics/get?entity=calendar&id=cal-9VRCGQ2KvGpon4S
   region: photon-mountain
   trusted_startup_org: true
   default_category: pitch
@@ -316,3 +319,12 @@
   region: statewide
   trusted_startup_org: true
   default_category: hackathon
+
+- id: fw3
+  name: FW3
+  kind: luma
+  url: https://luma.com/fw3
+  feed_url: https://api2.luma.com/ics/get?entity=calendar&id=cal-C26fNULdOE3mMWX
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: tech

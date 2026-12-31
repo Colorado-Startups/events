@@ -1,0 +1,127 @@
+name: onboard-source
+
+# Validates new recurring calendar source issues labeled `new-source`, probes
+# public ICS/Luma/Meetup feeds, and opens a ready-to-merge PR against
+# sources.yaml (or posts a verified YAML comment if Actions PR creation is off).
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onboard-source-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  onboard:
+    if: contains(github.event.issue.labels.*.name, 'new-source')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Validate and probe submitted source
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          node scripts/onboard-source.mjs --probe --write --output-json /tmp/onboard.json
+          cat /tmp/onboard.json
+
+      - name: Run repository gates when source is ready
+        id: check
+        run: |
+          STATUS=$(node -e 'const d = JSON.parse(require("fs").readFileSync("/tmp/onboard.json", "utf8")); console.log(d.status);')
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          if [ "$STATUS" = "ready" ]; then
+            node tools/checks.ts
+            node scripts/aggregate.mjs --offline
+            node --test scripts/test.mjs
+          fi
+
+      - name: Open PR or comment with verified result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          STATUS: ${{ steps.check.outputs.status }}
+        run: |
+          if [ "$STATUS" = "ready" ]; then
+            SOURCE_ID=$(node -e 'const d = JSON.parse(require("fs").readFileSync("/tmp/onboard.json", "utf8")); console.log(d.entry.id);')
+            BRANCH="source/${SOURCE_ID}"
+            PR_URL=""
+            set +e
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$BRANCH"
+            git add sources.yaml
+            git commit -m "feat(sources): add ${SOURCE_ID} (#${ISSUE_NUMBER})"
+            git push origin "$BRANCH"
+            PUSH_RC=$?
+            if [ "$PUSH_RC" -eq 0 ]; then
+              node -e '
+                const fs = require("fs");
+                const d = JSON.parse(fs.readFileSync("/tmp/onboard.json", "utf8"));
+                const probe = d.probe || {};
+                const lines = [
+                  `Automated source onboarding for #${process.env.ISSUE_NUMBER}.`,
+                  "",
+                  "| Field | Value |",
+                  "| --- | --- |",
+                  `| id | \`${d.entry.id}\` |`,
+                  `| kind | \`${d.entry.kind}\` |`,
+                  `| region | \`${d.entry.region}\` |`,
+                  `| feed_url | ${d.entry.feed_url ? `\`${d.entry.feed_url}\`` : "none"} |`,
+                  `| probe | \`${probe.probeStatus || "skipped"}\` (${probe.totalEvents ?? 0} total, ${probe.upcomingAccepted ?? 0} upcoming accepted) |`,
+                  `| trusted_startup_org | \`false\` (default; requested trusted: \`${Boolean(d.requestedTrusted)}\`) |`,
+                  "",
+                  "Maintainers can flip `trusted_startup_org: true` after verifying the organization.",
+                ];
+                fs.writeFileSync("/tmp/pr-body.md", lines.join("\n") + "\n");
+              '
+              PR_URL=$(gh pr create --base main --head "$BRANCH" --title "feat(sources): add ${SOURCE_ID}" --body-file /tmp/pr-body.md 2>/dev/null)
+            fi
+            set -e
+            PR_URL="$PR_URL" node -e '
+              const fs = require("fs");
+              const d = JSON.parse(fs.readFileSync("/tmp/onboard.json", "utf8"));
+              const probe = d.probe || {};
+              const prUrl = process.env.PR_URL || "";
+              const lines = [
+                prUrl
+                  ? `Verified this source and opened a pull request: ${prUrl}`
+                  : "Verified this source. Automated PR creation is unavailable in this repo setting, so here is the ready-to-merge `sources.yaml` entry:",
+                "",
+                `- Probe status: \`${probe.probeStatus || "skipped"}\` (${probe.totalEvents ?? 0} total events, ${probe.upcomingAccepted ?? 0} upcoming accepted)`,
+                `- \`trusted_startup_org\` defaults to \`false\` for safety (requested trusted: \`${Boolean(d.requestedTrusted)}\`).`,
+              ];
+              if (!prUrl) {
+                lines.push("", "```yaml", d.yaml, "```");
+              }
+              fs.writeFileSync("/tmp/comment.md", lines.join("\n") + "\n");
+            '
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/comment.md
+          else
+            node -e '
+              const fs = require("fs");
+              const d = JSON.parse(fs.readFileSync("/tmp/onboard.json", "utf8"));
+              const heading = d.status === "duplicate"
+                ? "This event source is already registered:"
+                : "Could not onboard this event source yet. Please update the issue with the following fixes:";
+              const bullets = (d.errors || []).map((e) => `- ${e}`);
+              fs.writeFileSync("/tmp/comment.md", [heading, "", ...bullets].join("\n") + "\n");
+            '
+            gh issue comment "$ISSUE_NUMBER" --body-file /tmp/comment.md
+          fi
