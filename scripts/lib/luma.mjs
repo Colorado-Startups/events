@@ -4,12 +4,13 @@
 
 const LUMA_HOSTS = new Set(["luma.com", "www.luma.com", "lu.ma", "www.lu.ma"]);
 const CALENDAR_ID_RE = /^cal-[A-Za-z0-9]{10,40}$/;
-const STRUCTURED_CALENDAR_ID_RE = /"(?:calendar_api_id|api_id)"\s*:\s*"(cal-[A-Za-z0-9]{10,40})"/;
+const CALENDAR_API_ID_RE = /"calendar_api_id"\s*:\s*"(cal-[A-Za-z0-9]{10,40})"/;
+const API_ID_RE = /"api_id"\s*:\s*"(cal-[A-Za-z0-9]{10,40})"/;
 const FALLBACK_CALENDAR_ID_RE = /\b(cal-[A-Za-z0-9]{10,40})\b/;
 const MAX_HTML_BYTES = 5 * 1024 * 1024;
 const USER_AGENT = "eventus/1.0 (coloradostartups.org; events aggregator)";
 
-/** True only for credential-free HTTPS URLs on official Luma domains. */
+/** True only for credential-free, default-port HTTPS URLs on official Luma domains. */
 export function isLumaUrl(rawUrl) {
   if (typeof rawUrl !== "string") return false;
   const trimmed = rawUrl.trim();
@@ -22,14 +23,17 @@ export function isLumaUrl(rawUrl) {
   }
   if (parsed.protocol !== "https:") return false;
   if (parsed.username || parsed.password) return false;
+  if (parsed.port !== "") return false;
   return LUMA_HOSTS.has(parsed.hostname.toLowerCase());
 }
 
-/** Extracts a public Luma calendar API ID (cal-...) from Luma calendar HTML. */
+/** Extracts a public Luma calendar API ID (cal-...), preferring calendar_api_id. */
 export function extractLumaCalendarId(html) {
   if (typeof html !== "string" || !html) return null;
-  const structured = STRUCTURED_CALENDAR_ID_RE.exec(html);
-  if (structured?.[1]) return structured[1];
+  const calApiId = CALENDAR_API_ID_RE.exec(html);
+  if (calApiId?.[1]) return calApiId[1];
+  const apiId = API_ID_RE.exec(html);
+  if (apiId?.[1]) return apiId[1];
   const fallback = FALLBACK_CALENDAR_ID_RE.exec(html);
   return fallback?.[1] ?? null;
 }
@@ -86,6 +90,7 @@ export async function resolveLumaFeedUrl(sourceUrl, fetchImpl = fetch) {
       });
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers?.get?.("location");
+        await res.body?.cancel?.().catch(() => {});
         if (!location) return null;
         const nextUrl = new URL(location, current).href;
         if (!isLumaUrl(nextUrl)) return null;
@@ -94,7 +99,10 @@ export async function resolveLumaFeedUrl(sourceUrl, fetchImpl = fetch) {
       }
       break;
     }
-    if (!res || !res.ok) return null;
+    if (!res || !res.ok) {
+      await res?.body?.cancel?.().catch(() => {});
+      return null;
+    }
     const html = await readResponseTextCapped(res, MAX_HTML_BYTES);
     const id = extractLumaCalendarId(html);
     return lumaIcsUrl(id);
