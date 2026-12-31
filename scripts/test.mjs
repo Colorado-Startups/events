@@ -788,13 +788,25 @@ test("luma: isLumaUrl accepts official HTTPS Luma domains only", () => {
   assert.equal(isLumaUrl("https://luma.com:8443/fw3"), false);
 });
 
-test("luma: extractLumaCalendarId prefers calendar_api_id over earlier api_id", () => {
+test("luma: extractLumaCalendarId prefers calendar_api_id and rejects non-calendar __NEXT_DATA__ pages", () => {
   assert.equal(
     extractLumaCalendarId('{"api_id":"cal-1234567890abc","calendar_api_id":"cal-C26fNULdOE3mMWX"}'),
     "cal-C26fNULdOE3mMWX",
   );
   assert.equal(extractLumaCalendarId('{"api_id":"cal-z2GdzyNXVYWDkw1"}'), "cal-z2GdzyNXVYWDkw1");
-  assert.equal(extractLumaCalendarId("<meta content='cal-HuvYyhQC9ZdBQ3t'>"), "cal-HuvYyhQC9ZdBQ3t");
+  assert.equal(
+    extractLumaCalendarId(
+      '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"initialData":{"kind":"calendar","data":{"calendar":{"api_id":"cal-C26fNULdOE3mMWX"}}}}}}</script>',
+    ),
+    "cal-C26fNULdOE3mMWX",
+  );
+  assert.equal(
+    extractLumaCalendarId(
+      '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"initialData":{"kind":"discover-place","data":{"events":[{"calendar":{"api_id":"cal-1234567890abc"}}]}}}}</script>',
+    ),
+    null,
+  );
+  assert.equal(extractLumaCalendarId("<meta content='cal-HuvYyhQC9ZdBQ3t'>"), null);
   assert.equal(extractLumaCalendarId("<html>no calendar here</html>"), null);
 });
 
@@ -950,6 +962,7 @@ test("onboard-source: URL and IP guards reject private, local, credentialed, and
     assert.equal(isPublicIp(ip), false, `must reject non-public IP ${ip}`);
   }
   assert.equal(deriveMeetupFeedUrl("https://www.meetup.com/boulder-startups/"), "https://www.meetup.com/boulder-startups/events/ical/");
+  assert.equal(deriveMeetupFeedUrl("https://www.meetup.com/boulder-startups/?utm_source=share"), "https://www.meetup.com/boulder-startups/events/ical/");
   assert.equal(deriveMeetupFeedUrl("https://example.org/meetup"), null);
 });
 

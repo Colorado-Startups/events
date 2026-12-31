@@ -5,7 +5,7 @@ name: onboard-source
 # sources.yaml (or posts a verified YAML comment if Actions PR creation is off).
 on:
   issues:
-    types: [opened, labeled]
+    types: [opened, edited, labeled]
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
   onboard:
     if: >-
       contains(github.event.issue.labels.*.name, 'new-source') &&
-      (github.event.action == 'opened' || github.event.label.name == 'new-source')
+      (github.event.action == 'opened' || github.event.action == 'edited' || github.event.label.name == 'new-source')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

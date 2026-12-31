@@ -201,7 +201,8 @@ export function isSafePublicHttpsUrl(raw) {
 /** Derives Meetup's public iCal feed URL from a Meetup group page URL. */
 export function deriveMeetupFeedUrl(rawUrl) {
   if (!isSafePublicHttpsUrl(rawUrl)) return null;
-  const match = MEETUP_GROUP_RE.exec(rawUrl.trim());
+  const parsed = new URL(rawUrl.trim());
+  const match = MEETUP_GROUP_RE.exec(`${parsed.origin}${parsed.pathname}`);
   if (!match?.[1]) return null;
   return `https://www.meetup.com/${match[1]}/events/ical/`;
 }
@@ -370,6 +371,7 @@ function httpsGetPinned(parsed, pinned, timeoutMs = 15_000, maxBytes = MAX_FEED_
         servername: parsed.hostname,
         path: `${parsed.pathname}${parsed.search}`,
         method: "GET",
+        agent: false,
         timeout: timeoutMs,
         headers: {
           host: parsed.hostname,
@@ -392,7 +394,7 @@ function httpsGetPinned(parsed, pinned, timeoutMs = 15_000, maxBytes = MAX_FEED_
         const status = res.statusCode ?? 0;
         const location = res.headers?.location ? String(res.headers.location) : "";
         if (status >= 300 && status < 400) {
-          res.resume();
+          res.destroy();
           resolve({ status, location, body: "" });
           return;
         }

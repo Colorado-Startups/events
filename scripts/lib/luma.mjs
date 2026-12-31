@@ -4,9 +4,9 @@
 
 const LUMA_HOSTS = new Set(["luma.com", "www.luma.com", "lu.ma", "www.lu.ma"]);
 const CALENDAR_ID_RE = /^cal-[A-Za-z0-9]{10,40}$/;
+const NEXT_DATA_RE = /<script\s+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i;
 const CALENDAR_API_ID_RE = /"calendar_api_id"\s*:\s*"(cal-[A-Za-z0-9]{10,40})"/;
 const API_ID_RE = /"api_id"\s*:\s*"(cal-[A-Za-z0-9]{10,40})"/;
-const FALLBACK_CALENDAR_ID_RE = /\b(cal-[A-Za-z0-9]{10,40})\b/;
 const MAX_HTML_BYTES = 5 * 1024 * 1024;
 const USER_AGENT = "eventus/1.0 (coloradostartups.org; events aggregator)";
 
@@ -27,15 +27,31 @@ export function isLumaUrl(rawUrl) {
   return LUMA_HOSTS.has(parsed.hostname.toLowerCase());
 }
 
-/** Extracts a public Luma calendar API ID (cal-...), preferring calendar_api_id. */
+/**
+ * Extracts a public Luma calendar API ID (cal-...) from Luma calendar HTML.
+ * Parses __NEXT_DATA__ when present and requires initialData.kind === "calendar"
+ * so discover or event pages never match an unrelated host's calendar.
+ */
 export function extractLumaCalendarId(html) {
   if (typeof html !== "string" || !html) return null;
+  const nextDataMatch = NEXT_DATA_RE.exec(html);
+  if (nextDataMatch?.[1]) {
+    try {
+      const parsed = JSON.parse(nextDataMatch[1]);
+      const initialData = parsed?.props?.pageProps?.initialData;
+      if (initialData && typeof initialData === "object") {
+        if (initialData.kind !== "calendar") return null;
+        const candidate = initialData.data?.calendar?.api_id;
+        return typeof candidate === "string" && CALENDAR_ID_RE.test(candidate) ? candidate : null;
+      }
+    } catch {
+      return null;
+    }
+  }
   const calApiId = CALENDAR_API_ID_RE.exec(html);
   if (calApiId?.[1]) return calApiId[1];
   const apiId = API_ID_RE.exec(html);
-  if (apiId?.[1]) return apiId[1];
-  const fallback = FALLBACK_CALENDAR_ID_RE.exec(html);
-  return fallback?.[1] ?? null;
+  return apiId?.[1] ?? null;
 }
 
 /** Builds the canonical public Luma ICS URL for a validated calendar ID. */
