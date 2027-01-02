@@ -39,12 +39,12 @@ The calendar refreshes itself every 6 hours (`REFRESH-INTERVAL:PT6H`).
 
 ## Connect Eventus to your AI app
 
-**MCP endpoint:** `https://coloradostartups.org/mcp/eventus` (streamable HTTP, read-only, no login)
+**MCP endpoint:** `https://coloradostartups.org/mcp/calendriel` (streamable HTTP, read-only, free [Colorado Startups](https://coloradostartups.org/login/) OAuth 2.1 account required)
 
 ### Claude Desktop and Claude Code
 
 ```bash
-claude mcp add --transport http eventus https://coloradostartups.org/mcp/eventus
+claude mcp add --transport http eventus https://coloradostartups.org/mcp/calendriel
 ```
 
 Or add this repo as a plugin marketplace in Claude Code: `/plugin marketplace add Colorado-Startups/events`, then install `eventus`.
@@ -59,8 +59,7 @@ In `opencode.json`:
     "servers": {
       "eventus": {
         "type": "remote",
-        "url": "https://coloradostartups.org/mcp/eventus",
-        "oauth": false
+        "url": "https://coloradostartups.org/mcp/calendriel"
       }
     }
   }
@@ -70,7 +69,7 @@ In `opencode.json`:
 ### Devin Desktop
 
 ```bash
-devin mcp add -s user eventus https://coloradostartups.org/mcp/eventus
+devin mcp add -s user eventus https://coloradostartups.org/mcp/calendriel
 ```
 
 ### Zed Desktop
@@ -81,7 +80,7 @@ In `settings.json` under `context_servers`:
 {
   "context_servers": {
     "eventus": {
-      "url": "https://coloradostartups.org/mcp/eventus"
+      "url": "https://coloradostartups.org/mcp/calendriel"
     }
   }
 }
@@ -89,7 +88,7 @@ In `settings.json` under `context_servers`:
 
 ### Goose Desktop
 
-Add an extension of type **Streamable HTTP** with endpoint `https://coloradostartups.org/mcp/eventus`. No authentication.
+Add an extension of type **Streamable HTTP** with endpoint `https://coloradostartups.org/mcp/calendriel`. Sign in with your free Colorado Startups account via OAuth 2.1.
 
 ### Copilot in VS Code
 
@@ -100,7 +99,7 @@ In `.vscode/mcp.json` (workspace) under `servers`, or in your global `mcpServers
   "servers": {
     "eventus": {
       "type": "http",
-      "url": "https://coloradostartups.org/mcp/eventus"
+      "url": "https://coloradostartups.org/mcp/calendriel"
     }
   }
 }
@@ -114,7 +113,7 @@ In `settings.json` under `mcpServers`:
 {
   "mcpServers": {
     "eventus": {
-      "httpUrl": "https://coloradostartups.org/mcp/eventus"
+      "httpUrl": "https://coloradostartups.org/mcp/calendriel"
     }
   }
 }
