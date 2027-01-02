@@ -328,3 +328,75 @@
   region: photon-mountain
   trusted_startup_org: true
   default_category: tech
+
+- id: rmaiig
+  name: Rocky Mountain AI Interest Group (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/rmaiig/
+  feed_url: https://www.meetup.com/rmaiig/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-ai-for-good
+  name: AI for Good Colorado (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/ai-for-good-colorado/
+  feed_url: https://www.meetup.com/ai-for-good-colorado/events/ical/
+  region: statewide
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-ai-in-gtm-colorado-springs
+  name: AI in GTM Colorado Springs (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/ai-in-gtm-colorado-springs/
+  feed_url: https://www.meetup.com/ai-in-gtm-colorado-springs/events/ical/
+  region: fluxon-ridge
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-ai-ml-engineering
+  name: AI/ML Engineering (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/ai-ml-engineering-aie-an-rmaiig-subgroup/
+  feed_url: https://www.meetup.com/ai-ml-engineering-aie-an-rmaiig-subgroup/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-fort-collins-ai
+  name: Fort Collins AI for Everyone (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/fort-collins-ai-for-everyone-rmaiig/
+  feed_url: https://www.meetup.com/fort-collins-ai-for-everyone-rmaiig/events/ical/
+  region: plasma-prairie
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-ai-and-product
+  name: AI & Product Colorado (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/meetup-group-ai-and-product/
+  feed_url: https://www.meetup.com/meetup-group-ai-and-product/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-ai-ethics
+  name: AI Safety & Ethics (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/rmaiig-ai-ethics-sig/
+  feed_url: https://www.meetup.com/rmaiig-ai-ethics-sig/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: tech
+
+- id: rmaiig-ai-marketing
+  name: AI Marketing (RMAIIG)
+  kind: meetup
+  url: https://www.meetup.com/rmaiigmarketing/
+  feed_url: https://www.meetup.com/rmaiigmarketing/events/ical/
+  region: photon-mountain
+  trusted_startup_org: true
+  default_category: tech
