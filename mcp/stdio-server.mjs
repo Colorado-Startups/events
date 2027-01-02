@@ -5,7 +5,7 @@
 //
 // Run `node scripts/aggregate.mjs --offline` first, then point any MCP
 // client at this file as a stdio server. The hosted, always-fresh version
-// lives at https://coloradostartups.org/mcp/eventus; this local copy exists
+// lives at https://coloradostartups.org/mcp/calendriel (free Colorado Startups OAuth 2.1 account); this local copy exists
 // for offline use and for testing.
 //
 // Eventus is an AI-powered Hero Agent run by Colorado Startups. Read-only: it lists
